@@ -5,7 +5,8 @@ Run from the project root after importing in Godot. The test runner uses an isol
 ## Automated coverage
 
 - [x] Run tools/web.sh using Godot 4.7.2. Check import, script parsing, test exit status, non-empty export files and disabled threading.
-- [x] Run tests/run.sh. Expect 192 passing checks, a save reload check in a second Godot process and a separate five-wave playthrough.
+- [x] Run tests/run.sh. Expect 192 base checks and 49 Beta 3 checks, a save reload check in a second Godot process and a separate five-wave playthrough.
+- [x] Verify legacy star migration, locked wave handling, replay and retry, best ratings, outfits, unlock notices, pickups, reduced effects, timed boss intros and attack changes across all five bosses.
 - [x] Verify cooldown, indicated landing position, touch drag and release, split shots, delayed sticking, sonic stun, bounce, stock consumption and nuclear civilian immunity.
 - [x] Verify exact chain score and combo tiers, civilian and pedestrian penalties, ordinary, heavy and boss escapes, defeat, restart, pause and Family First.
 - [x] Simulate 50 story waves. Check wave timing, all ten boss spawns, victory, achievement and area progression. This uses direct impact calls with civilians isolated. It checks the rules and schedule, not human difficulty.

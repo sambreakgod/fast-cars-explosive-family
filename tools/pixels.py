@@ -121,8 +121,8 @@ atlas(16,48,40,car,'cars')
 def hero(frame):
     # Eight poses per costume: breathing, stepping, release, follow-through.
     outfit, pose = divmod(frame, 8)
-    suit=[gold,blue,pink][outfit]
-    steel='#96abd7'
+    suit=[gold,blue,pink,'#ff5216','#9fff37'][outfit]
+    steel=['#96abd7','#5cf4ff','#faa4ff','#ff8834','#70fb99'][outfit]
     skin='#f89552'
     light='#ffce88'
     shadow='#a93936'
@@ -209,7 +209,18 @@ def hero(frame):
     rect(18,y-2,20,y,blue)
     rect(24,y-2,25,y,blue)
     line([21,y+3,24,y+3],pink)
-atlas(24,80,86,hero,'heroes')
+    if outfit>=3:
+        y=33+bob
+        line([30,y-4,40,y-6,46,y-5],suit,3)
+        line([27,55,32,52,36,56,43,52],suit,2)
+        if outfit==3:
+            poly([30,y-5,21,y-9,23,y-5,18,y-3,30,y-3],suit)
+            line([41,57,46,51,43,56,48,54],gold)
+        else:
+            line([29,y+1,29,y-6,37,y-10,46,y-7,47,y],steel,3)
+            line([30,y-2,44,y-2],ink,3)
+            rect(35,y-2,44,y-1,suit)
+atlas(40,80,86,hero,'heroes')
 colors=['#2785ff',pink,gold,'#7bd012','#a060eb',blue,'#ff7720','#ed2345']
 def baby(i):
     c=colors[i]
@@ -410,3 +421,89 @@ def district(index):
     d.text((offset+40,24),word,accent,font=font,anchor='mm')
     for x in range(12+offset,70+offset,8): rect(x,37,x+2,37,white)
 atlas(10,164,158,district,'district')
+
+def badges(i):
+    c=[gold,'#595578',pink,blue,gold,'#91ff4b',white][i]
+    if i<2:
+        for radius,col in [(11,ink),(10,c),(7,shade(c,.76))]:
+            pts=[]
+            for j in range(10):
+                a=j*math.pi/5-math.pi/2
+                r=radius*(.5 if j%2 else 1)
+                pts.append((12+round(math.cos(a)*r),12+round(math.sin(a)*r)))
+            d.polygon(pts,col)
+        line([5,10,10,10,12,5],white if i==0 else '#8884a3')
+        return
+    if i==6:
+        d.rounded_rectangle((6,2,17,16),5,outline=c,width=3)
+        rect(3,10,20,21,ink)
+        rect(4,10,19,20,c)
+        rect(10,13,13,17,ink)
+        return
+    poly([0,5,5,0,18,0,23,5,23,18,18,23,5,23,0,18],ink)
+    poly([1,6,6,1,17,1,22,6,22,17,17,22,6,22,1,17],c)
+    rect(3,6,20,17,shade(c,.26))
+    rect(6,3,17,20,shade(c,.26))
+    if i==2:
+        rect(9,5,14,18,white)
+        rect(5,9,18,14,white)
+    if i==3:
+        poly([12,4,6,13,11,13,8,20,18,9,13,9,16,4],c)
+    if i==4:
+        for x in (5,10,15):
+            rect(x,8,x+3,17,c)
+            rect(x+1,6,x+2,7,white)
+            rect(x,14,x+3,15,ink)
+    if i==5:
+        line([6,6,12,12,18,6],c,3)
+        line([6,12,12,18,18,12],white,3)
+atlas(7,24,24,badges,'badges')
+
+def wings(i):
+    kind=i%5
+    c=[blue,'#c965ff',gold,'#ff491e','#7bff64'][kind]
+    for side in range(2):
+        if kind==0:
+            poly([0,5,21,14,21,22,4,14,9,14],ink)
+            poly([4,8,20,15,20,19,9,15,14,16],c)
+            line([2,6,18,13],white)
+            line([6,18,17,23],c,2)
+        elif kind==1:
+            for x,y in [(0,6),(7,13)]:
+                poly([x,y,x+7,y+3,x+9,y+14,x+2,y+12],ink)
+                line([x+1,y+2,x+4,y+10,x+7,y+11],c,2)
+                rect(x+3,y+3,x+6,y+4,white)
+        elif kind==2:
+            poly([3,13,12,8,19,17,17,34,5,35,2,28],ink)
+            poly([4,15,11,10,16,17,15,32,6,33],shade(c,.48))
+            line([4,15,11,10,16,17],white,2)
+            for y in (20,25,30): line([5,y,14,y-3],c,2)
+        elif kind==3:
+            for x in (3,8,13):
+                y=4+x//2
+                rect(x,y,x+5,29,ink)
+                rect(x+1,y+1,x+3,26,'#9d80a4')
+                rect(x+1,y+1,x+2,21,white)
+                line([x+2,y,x+1,y-4,x+3,y-7],c,2)
+        else:
+            for x,y in [(2,9),(9,3),(7,22)]:
+                oval((x,y,x+12,y+12),ink)
+                oval((x+2,y+2,x+10,y+10),'#71839f')
+                oval((x+3,y+3,x+9,y+9),ink)
+                line([x+4,y+6,x+8,y+6],c,2)
+        if i>=5:
+            line([3,34,14,40,27,40],ink,6)
+            line([3,33,14,39,28,39],c,2)
+            for x in (10,16,22):
+                poly([x,38,x+4,39,x+1,45],white)
+        im.paste(im.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+atlas(10,72,48,wings,'rigs')
+
+def hoods(i):
+    c=['#42e7ff',pink,gold,'#aa81ff','#f44424'][i]
+    poly([1,3,24,3,21,15,5,15],ink)
+    poly([3,4,22,4,20,13,6,13],c)
+    line([4,5,21,5],white)
+    for x in (7,14):
+        for y in (7,9,11): line([x,y,x+4,y],ink)
+atlas(5,26,18,hoods,'bonnets')

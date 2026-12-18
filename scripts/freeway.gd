@@ -61,11 +61,26 @@ var combo_text = ""
 var boss_warning = ""
 var boss_car = null
 var impact_sound = 0.0
+var replay = false
+var wave_score = 0
+var wave_coins = 0
+var coins_gained = 0
+var wave_kills = 0
+var rating = 0
+var page_age = 0.0
+var notices = []
+var notice_time = 0.0
+var drops = []
+var turbo = 0.0
+var wrecks = []
+var intro = 0.0
+var intro_played = false
 var dirty = false
 var save_timer = 0.0
 
 func _ready():
 	profile.load_save()
+	profile.unlocked.connect(notify_unlock)
 	p = profile.data
 	sound.enabled = p.sound
 
@@ -77,6 +92,7 @@ func _notification(what):
 
 func change(page):
 	screen = page
+	page_age = 0
 	if page!="drive": sound.radio.stop()
 	held = -1
 	dragging = -1
@@ -90,9 +106,15 @@ func level(i):
 func max_hp():
 	return 100+roundi(10*level(6))
 
-func start(index):
+func notify_unlock(title):
+	notices.append(title)
+	if notices.size()==1: notice_time = 2.3
+
+func start(index,selected=0):
+	if selected<0 or selected>mini(50,p.best): return
+	replay = index==0 and selected>0 and selected!=p.wave
 	mode = index
-	wave = p.wave if mode == 0 else 1
+	wave = (selected if selected else p.wave) if mode==0 else 1
 	hp = max_hp()
 	score = 0
 	power = 0
@@ -106,6 +128,14 @@ func begin_wave():
 	cars.clear()
 	shots.clear()
 	effects.clear()
+	wrecks.clear()
+	drops.clear()
+	turbo = 0
+	intro = 0
+	intro_played = false
+	wave_score = score
+	wave_coins = p.coins
+	wave_kills = p.kills
 	age = 0
 	flash = 0
 	frenzy = 0
@@ -204,7 +234,7 @@ func target():
 	return pos.clamp(Vector2(8,80),Vector2(632,286))
 
 func fire():
-	if ending or cooldown>0 or stock[ammo]==0:
+	if intro>0 or ending or cooldown>0 or stock[ammo]==0:
 		return
 	throw_time = .31
 	var origin = release_point()
@@ -221,7 +251,7 @@ func fire():
 	if stock[ammo]>0:
 		stock[ammo]-=1
 	ammo = 0
-	cooldown = .8/(1+.15*level(1))*(.5 if frenzy>0 else 1.0)
+	cooldown = .8/(1+.15*level(1))*(.5 if frenzy>0 else .6 if turbo>0 else 1.0)
 
 func radius(i):
 	return [36,32,76,53,32,72,37,900][i]*(1+.085*level(2))*(1.35 if frenzy>0 else 1.0)
@@ -245,7 +275,7 @@ func spawn(kind,lane=-1,y=84.0):
 		life+=4
 	var c = {"kind":kind,"lane":float(lane),"goal":float(lane),"y":y,"pos":Vector2(lane_x(lane,y),y),
 		"hp":life,"maxhp":life,"speed":randf_range(22,28)+minf(16,wave*.4),"time":0.0,
-		"boss":boss,"stun":0.0,"shield":false,"warn":0.0,"action":3.0,"boost":0.0,"hit":0.0,"phase":0}
+		"boss":boss,"stun":0.0,"shield":false,"warn":0.0,"action":3.0,"boost":0.0,"hit":0.0,"phase":0,"attack":0,"shield_time":0.0,"turns":0,"morph":0.0}
 	if kind==WALK:
 		c.pos = Vector2(-5,y)
 	elif boss:
@@ -280,7 +310,7 @@ func traffic(dt):
 				spawn(0,lane)
 				remaining-=1
 		next_spawn = .4+46.5*(scheduled-remaining)/scheduled
-	if boss_pending and age>7:
+	if boss_pending and intro_played and age>=5.0:
 		boss_pending = false
 		spawn(10+area,2)
 	if not ending and age>=next_civ:
@@ -299,7 +329,9 @@ func traffic(dt):
 		if c.stun>0: continue
 		c.time+=dt
 		c.boost-=dt
-		c.shield = (c.kind==8 and fmod(c.time,3)<1.3) or (c.kind==14 and c.boost>0 and c.hp<=c.maxhp/3.0)
+		c.shield_time-=dt
+		c.morph-=dt
+		c.shield = (c.kind==8 and fmod(c.time,3)<1.3) or c.shield_time>0
 		if c.kind in [1,9] and abs(c.goal-c.lane)<.01 and randf()<dt*1.35:
 			c.goal = clampf(c.goal+[-1,1].pick_random(),0,5)
 		if c.kind==3:
@@ -327,31 +359,95 @@ func traffic(dt):
 				penalty(30 if c.boss else 10 if c.kind in [2,6,9] else 5,c.pos)
 				if hp<=0: return
 
+const ATTACKS = ["Nitro swerve","Racer swarm","Steel shield","Family convoy","Hyper rush","Drone drop","Shield surge","Double shift","Drift wave","Ram charge","Hot rod rush"]
+
 func boss_move(c,dt):
+	# Lock each attack when the warning starts. Damage cannot change a telegraphed move.
+	var phase = mini(2,int(3*(1-float(c.hp)/c.maxhp)))
+	if phase>c.phase:
+		c.phase = phase
+		c.morph = .6
+		sound.fx(12,1.35)
+	if c.has("return_lane") and c.boost<.72:
+		c.goal = c.return_lane
+		c.erase("return_lane")
 	c.action-=dt
-	var phase = int(3*(1-float(c.hp)/c.maxhp))
 	if c.action<=1.5 and c.warn==0:
 		c.warn = 1
+		var alternate = (c.turns+phase)%2
+		c.attack = 4+phase if c.kind==14 else c.kind-10+alternate*7
+		boss_warning = ATTACKS[c.attack]+"!"
 		sound.fx(14)
-		boss_warning = ["Nitro swerve!","Incoming racers!","Armour charge!","Family convoy!",["Nitro rush!","Drone convoy!","Shield surge!"][phase]][c.kind-10]
 	if c.action>0: return
 	c.warn = 0
+	c.turns+=1
 	boss_warning = ""
 	c.action = 5.2-phase*.7
-	if c.kind in [11,13] or (c.kind==14 and phase==1):
-		for side in [-1,1]:
-			spawn(0 if c.kind==13 else 1,int(clampf(c.lane+side,0,5)),minf(c.y,173))
-		if c.kind==13:
-			quote = "Dom > My family tree has four-wheel drive!"
-			quote_time = 2
-	else:
-		c.boost = 1.1
-		sound.fx(11)
-		if c.kind!=12:
+	match c.attack:
+		0,4,7:
 			c.goal = 4.0 if c.lane<2.5 else 1.0
-	if c.kind==14 and phase==2:
-		c.shield = true
-		c.boost = 1.5
+			c.boost = 1.1 if c.attack==0 else 1.5
+			sound.fx(11)
+		1,3,5,8:
+			var kind = {1:1,3:0,5:4,8:3}[c.attack]
+			for side in [-1,1]:
+				spawn(kind,(roundi(c.lane)+side+6)%6,minf(c.y,173))
+			if c.attack==3:
+				quote = "Dom > My family tree has four-wheel drive!"
+				quote_time = 2
+		2,6:
+			c.shield = true
+			c.shield_time = 2.2
+			if c.attack==6: c.boost = 1.5
+		9:
+			c.boost = 2.0
+			sound.fx(10,1.4)
+		10:
+			spawn(7,(roundi(c.lane)+3)%6,90)
+			c.boost = .95
+			c.goal = 3 if c.lane<2.5 else 2
+	if c.attack==7: c.return_lane = c.lane
+
+func add_drop(pos,kind):
+	if drops.size()>=4: return
+	drops.append({"pos":pos.clamp(Vector2(24,98),Vector2(616,228)),"kind":kind,"life":0.0})
+
+func collect(pos):
+	for i in range(drops.size()-1,-1,-1):
+		if drops[i].pos.distance_to(pos)<=22:
+			claim_drop(i)
+			return true
+	return false
+
+func claim_drop(i):
+	var item = drops.pop_at(i)
+	match item.kind:
+		0:
+			hp = mini(max_hp(),hp+12)
+			pop(item.pos,"+ REPAIR")
+		1:
+			turbo = 6.0
+			cooldown = 0
+			pop(item.pos,"+ TURBO")
+		_:
+			var id = item.kind-1
+			stock[id] = mini(stock[id]+1,capacity(id))
+			pop(item.pos,"+ "+AMMO[id])
+	sound.fx(9)
+
+func update_extras(dt):
+	turbo-=dt
+	for i in range(drops.size()-1,-1,-1):
+		var item = drops[i]
+		item.life+=dt
+		item.pos.y+=dt*32
+		if item.pos.y>=258 and abs(item.pos.x-tin)<36:
+			claim_drop(i)
+		elif item.pos.y>281 or item.life>6:
+			drops.remove_at(i)
+	for i in range(wrecks.size()-1,-1,-1):
+		wrecks[i].life+=dt
+		if wrecks[i].life>=1.3: wrecks.remove_at(i)
 
 func penalty(cost,pos):
 	hp = maxi(0,hp-cost)
@@ -366,8 +462,8 @@ func penalty(cost,pos):
 func pop(pos,msg):
 	effects.append({"pos":pos,"life":0.0,"text":msg,"size":0,"baby":-1})
 
-func burst(pos,size,baby=-1):
-	effects.append({"pos":pos,"life":0.0,"text":"","size":size,"baby":baby})
+func burst(pos,size,baby=-1,delay=0.0):
+	effects.append({"pos":pos,"life":-delay,"text":"","size":size,"baby":baby})
 	flash = maxf(flash,.08)
 	if impact_sound<=0:
 		sound.fx(8,randf_range(.86,1.12))
@@ -423,7 +519,7 @@ func explode(pos,id,rescue=true):
 			if not hostile(c):
 				if id==7 or chain>0 or c.kind==5: continue
 				hurt = true
-				if mode==0: p.clean = false
+				if mode==0 and not replay: p.clean = false
 				cars.erase(c)
 				penalty(25 if c.kind==WALK else 10,c.pos)
 				pop(c.pos+Vector2(0,-14),"EJECT!")
@@ -459,7 +555,11 @@ func explode(pos,id,rescue=true):
 			points(value)
 			profile.earn(30 if c.boss else 2)
 			power = minf(100,power+(4+multiplier())*(1+level(5)*.18))
-			burst(c.pos,81 if c.boss else 35)
+			# Resolve collisions immediately, then stagger the visible chain.
+			var delay = minf(.25,chain*.045)
+			burst(c.pos,81 if c.boss else 35,-1,delay)
+			if wrecks.size()<(3 if p.lite else 9):
+				wrecks.append({"kind":c.kind,"pos":c.pos,"life":-delay,"sign":1 if int(c.lane)%2 else -1})
 			pop(c.pos,"+%d"%value)
 			todo.append(c.pos)
 			if combo in [3,6,10,20]:
@@ -467,10 +567,11 @@ func explode(pos,id,rescue=true):
 				combo_time = 1.45
 				sound.fx(9,1+.04*multiplier())
 				if quote_time<=0: say(1,4)
-			if randf()<.13:
-				var gift = randi_range(1,6) if randf()<.94 else 7
-				stock[gift] = mini(stock[gift]+1,capacity(gift))
-				pop(c.pos-Vector2(0,13),"+ "+AMMO[gift])
+			if c.boss or (p.kills-wave_kills)%6==0:
+				var reward = randi_range(0 if hp<max_hp() else 1,4)
+				if c.boss: reward = 0
+				var item = reward if reward<2 else (8 if randf()<.06 else randi_range(2,7))
+				add_drop(c.pos,item)
 		chain+=1
 		size = 55 if id==3 else 47
 		damage = 1
@@ -483,13 +584,21 @@ func finish_wave():
 	if boss_lost:
 		change("lost")
 		return
+	rating = 1+int(not hurt)+int(not escaped)
 	if not hurt: profile.award(2)
 	points(int(not hurt)*500+int(not escaped)*500)
 	bonus = 30+int(not hurt)*15+int(not escaped)*15
 	profile.earn(bonus)
+	coins_gained = p.coins-wave_coins
 	hp = mini(max_hp(),hp+10)
 	if mode==0:
+		p.stars[wave-1] = maxi(rating,p.stars[wave-1])
+		if replay:
+			sound.fx(9)
+			change("clear")
+			return
 		p.best = maxi(p.best,wave+1)
+		if wave in profile.GATES: notify_unlock(profile.SUITS[profile.GATES.find(wave)]+" suit")
 		if wave%10==0:
 			if p.clean: profile.award(5)
 			p.clean = true
@@ -504,10 +613,24 @@ func finish_wave():
 
 func _process(dt):
 	clock+=dt
+	page_age+=dt
+	if not notices.is_empty() and screen!="pause":
+		notice_time-=dt
+		if notice_time<=0:
+			notices.pop_front()
+			notice_time = 2.3
 	sound.music(7 if screen=="drive" and frenzy>0 else 6 if screen=="drive" and wave%5==0 else area+1 if screen=="drive" else 0)
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
+	if intro>0:
+		intro = maxf(0,intro-dt)
+		return
+	if boss_pending and not intro_played and age>=5.0:
+		intro_played = true
+		intro = 1.65
+		sound.fx(10,.72)
+		return
 	age+=dt
 	throw_time-=dt
 	combo_time-=dt
@@ -526,6 +649,7 @@ func _process(dt):
 	tin = clampf(tin+direction*dt*270,40,600)
 	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
 	last_tin = tin
+	update_extras(dt)
 	traffic(dt)
 	if screen!="drive": return
 	if held>=0: fire()

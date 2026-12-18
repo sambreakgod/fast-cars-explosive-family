@@ -4,11 +4,19 @@ A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched to
 
 ![Title illustration](art/title.png)
 
-## Beta 2
+## Beta 3 · Full Throttle
+
+**City map** shows the five stops and ten waves in each. Select a city to preview it, then select an unlocked wave. Play continues the current story checkpoint. Replaying an earlier wave can raise its star rating and earn coins without moving that checkpoint. A clear earns one star, protecting civilians earns another and preventing all escapes earns the third. Older saves get one star per recorded clear.
+
+Boss introductions pause traffic briefly. As bosses take damage they transform, changing their attacks. Their warnings stay fixed until each move finishes. Aim above a shielded car to hit it from behind.
+
+Every sixth wreck in a wave drops a crate. Bosses drop repairs. Tap the crate, click it or move Tin underneath to catch it. A red cross restores up to 12 defence, lightning grants six seconds of faster shots and gold ammo adds a special delivery. Uncollected drops expire. Reduced effects limits wrecks and rain and turns off debris, shake and flashes.
+
+## Driving tips
 
 The first three waves introduce predictable racers and paired targets. Hit one early while the pair is close enough to chain. Watch for the boss warning above the road on wave five. The segmented bar shows the boss's health and next move. The family fades when traffic approaches the bridge so you can see late targets.
 
-Touch assist predicts where the nearest hostile will be when your shot lands. Hold to see the blast radius. Turn assistance off under Settings to aim manually. The new release keeps existing saves and includes spoken arcade callouts, animated throws, revised music and a new city layer.
+Touch assist predicts where the nearest hostile will be when your shot lands. Hold to see the blast radius. Turn assistance off under Settings to aim manually. Your existing save works with this release.
 
 ## Play
 
@@ -24,7 +32,8 @@ For browser play, extract the release ZIP into its own folder and run `python -m
 | Choose a shot | 1–8 or click a portrait | Tap a portrait |
 | Family First | Space | Tap charged meter |
 | Pause | Escape or pause icon | Pause icon |
-| Menus | Up/down and Enter, or click | Tap |
+| Menus | Arrows and Enter, or click | Tap |
+| Fullscreen | F | Settings → Fullscreen, where supported |
 
 When aiming manually, lead moving cars slightly. Aim for red chevrons. Protect cyan SAFE vans and walkers. A disguised sleeper becomes vulnerable when its red lights appear. A shield blocks hits from the front, so aim behind it. Destroying adjacent enemies can trigger a chain. Keep your streak for multipliers at 3, 6, 10 and 20 kills. The Family First gauge activates eight seconds of faster fire, larger blasts, slowed traffic and double points.
 
@@ -39,9 +48,9 @@ When aiming manually, lead moving cars slightly. Aim for red chevrons. Protect c
 | 7 | Bouncing Barry, up to three rebounds |
 | 8 | Nuclear Nigel, clears ordinary hostiles |
 
-Special shots revert to Baby Boom. Destroyed cars can award ammo directly. Earn coins to buy five tiers of seven permanent Garage upgrades. Complete story waves 3, 5 and 10 to unlock Rush Hour, Family Planning and Divorce Mode. Suits unlock after waves 5 and 10. Story saves the next wave, with an encounter every fifth wave. A boss escape costs 30 defence and requires retrying the wave. Regular waves take roughly 45–60 seconds. Endless starts at wave one. High Scores also shows the eight achievements.
+Special shots revert to Baby Boom. Earn coins to buy five tiers of seven permanent Garage upgrades. Complete story waves 3, 5 and 10 to unlock Rush Hour, Family Planning and Divorce Mode. Suits unlock after waves 5, 10, 20 and 40. Story saves the next wave, with an encounter every fifth wave. A boss escape costs 30 defence and requires retrying the wave. Regular waves take roughly 45–60 seconds. Endless starts at wave one. High Scores also shows the eight achievements.
 
-The versioned save is user://family-v1.json. Browser storage is local to the site and browser profile. Clearing site data clears progress. Settings include touch assistance, sound and scanlines.
+The versioned save is user://family-v1.json. Browser storage is local to the site and browser profile. Clearing site data clears progress. Settings include touch assistance, sound, reduced effects and scanlines.
 
 ## Build and test on Linux x86-64
 
@@ -64,6 +73,7 @@ Set GitHub Pages **Source** to **GitHub Actions** in the repository settings. Pu
 ## Project map
 
 - game.tscn and scripts/game.gd handle rendering, input, HUD and menus.
+- scripts/cabinet.gd draws the campaign map, garage, scores and shared controls.
 - scripts/freeway.gd runs traffic, waves, projectiles, scoring and boss logic.
 - scripts/profile.gd owns versioned local storage and unlocks.
 - sound.tscn and scripts/sound.gd manage music and pooled effects.

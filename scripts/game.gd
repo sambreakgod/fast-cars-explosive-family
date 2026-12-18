@@ -1,61 +1,4 @@
-extends "res://scripts/freeway.gd"
-
-const DISTRICT = preload("res://art/district.png")
-const SCRAP = preload("res://art/scrap.png")
-const TITLE = preload("res://art/title.png")
-const LOGO = preload("res://art/logo.png")
-const CITY = preload("res://art/cities.png")
-const ROAD = preload("res://art/road.png")
-const CARS = preload("res://art/cars.png")
-const BABIES = preload("res://art/babies.png")
-const HERO = preload("res://art/heroes.png")
-const BLAST = preload("res://art/blast.png")
-const FONT = preload("res://art/font.ttf")
-const INK = Color("0c0824")
-const PINK = Color("ff327b")
-const ICE = Color("4efff9")
-const YELLOW = Color("ffdb36")
-const WHITE = Color("fff7ee")
-const GREY = Color("918db7")
-var buttons = []
-var cursor = 0
-var garage_from = "menu"
-var hover = Vector2(-1,-1)
-var previous = ""
-
-func box(x,y,w,h,col):
-	draw_rect(Rect2(x,y,w,h),col)
-
-func label(msg,x,y,size=12,col=WHITE,center=false):
-	var pos = Vector2(x,y)
-	if center: pos.x-=round(FONT.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5)
-	draw_string(FONT,pos+Vector2(1,2),msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size,INK)
-	draw_string(FONT,pos,msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size,col)
-
-func sprite(tex,i,w,h,pos,scale_factor=1.0,tint=Color.WHITE):
-	var dimensions = Vector2(w,h)*scale_factor
-	draw_texture_rect_region(tex,Rect2((pos-dimensions*.5).round(),dimensions.round()),Rect2(i*w,0,w,h),tint)
-
-func button(id,msg,x,y,w=220,h=29):
-	var rect = Rect2(x,y,w,h)
-	var active = buttons.size()==cursor
-	buttons.append([rect,id])
-	var fill = YELLOW if active else Color("171039ef")
-	var slant = 7
-	draw_colored_polygon([Vector2(x+slant,y),Vector2(x+w,y),Vector2(x+w-slant,y+h),Vector2(x,y+h)],fill)
-	box(x+2,y+h-2,w-slant,2,PINK if active else Color("503782"))
-	if active:
-		for i in 2:
-			draw_polyline([Vector2(x+12+6*i,y+h/2-4),Vector2(x+16+6*i,y+h/2),Vector2(x+12+6*i,y+h/2+4)],INK,2)
-		draw_string(FONT,Vector2(x+round((w-FONT.get_string_size(msg,0,-1,14).x)*.5),y+h/2+5),msg,0,-1,14,INK)
-	else:
-		label(msg,x+w/2,y+h/2+5,14,WHITE,true)
-
-func heading(title):
-	box(0,0,640,360,Color("08051bf6"))
-	label("BREAKGOD   //   FAMILY ARCADE",320,23,10,ICE,true)
-	label(title,320,52,24,YELLOW,true)
-	box(112,63,416,2,PINK)
+extends "res://scripts/cabinet.gd"
 
 func title_screen():
 	draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
@@ -72,41 +15,30 @@ func title_screen():
 	for i in 3:
 		var x = 27+int(fmod(clock*120+i*28,260))
 		box(x,79,11,1,WHITE)
-	for i in 7:
-		button(["story","endless","challenges","garage","scores","settings","credits"][i],
-			["Play   /   %02d"%p.wave,"Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,122+i*30,206,26)
+	for i in 8:
+		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
+			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("BETA  2.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("BETA  3.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 func menus():
 	match screen:
 		"menu": title_screen()
-		"pause","lost","clear","win":
-			heading({"pause":"Paused","lost":"City fallen" if hp<=0 else "Boss escaped","clear":"Wave %02d clear!"%wave,"win":"Humanity wins!"}[screen])
+		"map": city_map()
+		"clear","win": results()
+		"pause","lost":
+			heading("Paused" if screen=="pause" else "City fallen" if hp<=0 else "Boss escaped")
 			label("%s     %08d     %d COINS"%[MODES[mode],score,p.coins],320,90,14,ICE,true)
 			if screen=="pause":
-				label("Fire at red lights. Spare SAFE cars and walkers.",320,116,12,WHITE,true)
+				label("Tap crates or catch them on the bridge",320,116,12,WHITE,true)
 				label("Move A/D   Aim + hold   Ammo 1-8   Space special",320,139,12,YELLOW,true)
 				button("resume","Resume",210,168)
 				button("retry","Restart",210,207)
-			elif screen=="clear":
-				label("+%d coins    /    %d city defence"%[bonus,hp],320,119,14,YELLOW,true)
-				label(("Clean streets +500   " if not hurt else "")+("No escapes +500" if not escaped else ""),320,141,12,WHITE,true)
-				button("next","Next wave",210,165)
-				button("garage","Garage",210,205)
 			else:
 				label("The family lives to drive another day.",320,132,14,WHITE,true)
 				button("retry","Play again",210,186)
 			button("menu","Main menu",210,254)
-		"garage":
-			heading("Garage   $%d"%p.coins)
-			for i in 7:
-				var tier = p.up[i]
-				button("up"+str(i),"%s  %d/5    %s"%[UP[i],tier,"MAX" if tier==5 else "$"+str(price(i))],114,73+30*i,412,27)
-			sprite(HERO,p.outfit*8+int(clock*3)%2,80,86,Vector2(60,230),1.3)
-			button("outfit","Suit   /   "+["Sunset","Nitro","Neon"][p.outfit],175,286,290,27)
-			label("New suits after waves 5 and 10",320,326,10,ICE,true)
-			button(garage_from,"Back",246,330,148,25)
+		"garage": garage()
 		"scores":
 			heading("Local records")
 			for i in 5:
@@ -119,10 +51,10 @@ func menus():
 			button("menu","Back",210,312)
 		"settings":
 			heading("Settings")
-			for i in 3:
-				var key = ["sound","assist","crt"][i]
-				button(key,["Audio","Touch assist","CRT lines"][i]+("   ON" if p[key] else "   OFF"),176,96+i*43,288,34)
-			label("Settings save automatically",320,250,12,ICE,true)
+			for i in 4:
+				var key = ["sound","assist","crt","lite"][i]
+				button(key,["Audio","Touch assist","CRT lines","Reduced effects"][i]+("   ON" if p[key] else "   OFF"),159,78+i*40,322,34)
+			button("fullscreen","Fullscreen   /   F",159,238,322,34)
 			button("menu","Back",210,292)
 		"challenges":
 			heading("Challenges")
@@ -137,20 +69,29 @@ func menus():
 				label(["Fast Cars  /  Explosive Family","An original arcade parody","NOS-2000 binged racing movies and declared war.","Tin Petrol and Michelle Nitro have a delivery to make.","Super babies parachute to safety after every blast.","Original pixel sprites, beats and sound design","Silkscreen by Jason Kottke   /   OFL"][i],320,100+i*26,12,YELLOW if i==0 else WHITE,true)
 			button("menu","Back",210,298)
 
-func price(i):
-	return (p.up[i]+1)*60
-
 func select(id):
 	sound.fx(9)
 	cursor = 0
-	if id.begins_with("up"):
+	if id.begins_with("city"):
+		district = int(id.right(1))
+		cursor = district
+	elif id.begins_with("wave"):
+		var selected = int(id.trim_prefix("wave"))
+		if selected<=p.best: start(0,selected)
+		else:
+			cursor = 5+(selected-1)%10
+			sound.fx(12)
+	elif id.begins_with("up"):
 		var i = int(id.right(1))
 		if p.up[i]<5 and p.coins>=price(i):
 			p.coins-=price(i)
 			p.up[i]+=1
+			garage_note = "Tier %d installed"%p.up[i]
 			if i==6 and garage_from=="clear": hp = max_hp()
 		else:
+			garage_note = "Fully upgraded" if p.up[i]==5 else "Need $%d more"%(price(i)-p.coins)
 			sound.fx(12)
+		note_timer = clock+2
 		cursor = i
 		profile.save()
 	elif id.begins_with("mode"):
@@ -159,26 +100,35 @@ func select(id):
 		else: sound.fx(12)
 	else:
 		match id:
+			"map":
+				district = ((wave if replay and screen=="clear" else p.wave)-1)/10
+				change(id)
+			"fullscreen": toggle_fullscreen()
 			"garage":
+				note_timer = 0
 				garage_from = screen
 				change(id)
 			"story": start(0)
 			"endless": start(1)
-			"retry": start(mode)
+			"retry": start(mode,wave if replay else 0)
 			"resume": change("drive")
 			"next":
 				wave+=1
 				begin_wave()
 			"outfit":
-				p.outfit = (p.outfit+1)%(1+int(p.best>5)+int(p.best>10))
+				p.outfit = (p.outfit+1)%profile.suit_count()
 				cursor = 7
 				profile.save()
-			"sound","assist","crt":
+			"sound","assist","crt","lite":
 				p[id] = not p[id]
 				sound.enabled = p.sound
-				cursor = ["sound","assist","crt"].find(id)
+				cursor = ["sound","assist","crt","lite"].find(id)
 				profile.save()
 			_: change(id)
+
+func toggle_fullscreen():
+	var windowed = DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_WINDOWED
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if windowed else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func pointer(pos,index,pressed,is_touch):
 	if not pressed:
@@ -196,6 +146,8 @@ func pointer(pos,index,pressed,is_touch):
 	elif pos.y>=306:
 		if pos.x>=495: activate()
 		else: pick(clampi(int((pos.x-8)/60),0,7))
+	elif intro>0 or collect(pos):
+		return
 	elif is_touch and pos.y>237 and (abs(pos.x-tin)<38 or pos.y>278):
 		dragging = index
 		tin = clampf(pos.x,40,600)
@@ -208,7 +160,8 @@ func pointer(pos,index,pressed,is_touch):
 func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key = event.keycode
-		if key==KEY_ESCAPE:
+		if key==KEY_F: toggle_fullscreen()
+		elif key==KEY_ESCAPE:
 			cursor = 0
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
@@ -218,8 +171,8 @@ func _input(event):
 			if key>=KEY_1 and key<=KEY_8: pick(key-KEY_1)
 			if key==KEY_SPACE: activate()
 		elif buttons.size()>0 and previous==screen:
-			if key==KEY_UP: cursor = posmod(cursor-1,buttons.size())
-			if key==KEY_DOWN: cursor = (cursor+1)%buttons.size()
+			if key in [KEY_UP,KEY_LEFT]: cursor = posmod(cursor-1,buttons.size())
+			if key in [KEY_DOWN,KEY_RIGHT]: cursor = (cursor+1)%buttons.size()
 			if key in [KEY_ENTER,KEY_SPACE]: select(buttons[cursor%buttons.size()][1])
 	elif event is InputEventMouseMotion:
 		hover = event.position
@@ -276,6 +229,9 @@ func vehicle(c):
 			var v = fmod(age*3+n*.13,1)
 			var x = pos.x+(-1 if n%2 else 1)*(14+6*v)*z
 			box(x,pos.y-(10+v*21)*z,4+v*3,5,Color(YELLOW if c.boost>0 else GREY,1-v))
+	if c.boss and c.phase>0:
+		var rig = c.kind-10+5*(c.phase-1)
+		sprite(RIGS,rig,72,48,pos,z*(1+.22*maxf(c.morph,0)))
 	if c.kind==14:
 		for side in [-1,1]:
 			sprite(CARS,7,48,40,pos+Vector2(17*side,-6)*z,z*.66)
@@ -300,6 +256,7 @@ func vehicle(c):
 func effects_draw():
 	for e in effects:
 		var t = e.life
+		if t<0: continue
 		var pos = e.pos
 		if e.text!="":
 			var offset = clampf(pos.x,55,585)
@@ -312,7 +269,7 @@ func effects_draw():
 			if t<.22:
 				draw_arc(pos,scale_fx*(6+t*130),0,TAU,24,Color(YELLOW,1-t/.22),3)
 			sprite(BLAST,mini(8,int(t*14.5)),64,64,pos,scale_fx)
-			if e.baby<0:
+			if e.baby<0 and not p.lite:
 				for i in 7:
 					var axis = Vector2.from_angle(i*2.4+pos.x)
 					var at = pos+axis*t*148+Vector2(0,370*t*t-95*t)
@@ -345,7 +302,8 @@ func hud():
 	for i in 2: box(604+i*8,11,5,16,YELLOW)
 	box(0,289,640,71,INK)
 	label(AMMO[ammo],12,301,11,YELLOW)
-	if mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
+	if turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
+	elif mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
 	elif quote_time>0: label(quote,154,301,10,ICE)
 	else: label("Red = hostile   /   Cyan = protect",174,301,10,ICE)
 	for i in 8:
@@ -363,11 +321,10 @@ func hud():
 	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
 	if boss_car!=null:
 		boss_hud()
-	elif boss_pending and age>=5.0:
-		ribbon("Warning  /  "+BOSS[area],320,54,16,PINK)
+	elif intro>0: boss_intro()
 	elif banner_time>0:
 		ribbon(banner,320,53,15 if banner.length()<35 else 12,YELLOW)
-	if combo_time>0:
+	if combo_time>0 and intro<=0:
 		var x = 121-150*pow(maxf(0,combo_time-1.22)/.23,2)
 		var size = 12+roundi(3*maxf(0,combo_time-1))
 		ribbon("%s x%d"%[combo_text,multiplier()],x,85,size,ICE)
@@ -386,7 +343,7 @@ func boss_hud():
 	var title = BOSS[c.kind-10]
 	if c.time<1.5: title = "Boss / "+title
 	label(title,128,52,11 if title.length()>20 else 12,YELLOW)
-	var status = boss_warning if c.warn else "%d / %d HP"%[ceili(c.hp),c.maxhp]
+	var status = boss_warning if c.warn else "Stage %d   %d HP"%[c.phase+1,ceili(c.hp)]
 	label(status,436,52,11,PINK if c.warn else ICE,true)
 	box(128,56,384,8,Color("502043"))
 	box(128,56,384*c.hp/c.maxhp,8,PINK)
@@ -427,7 +384,7 @@ func draw_district():
 			for j in 4: box(start+3+j*6,125,3,3,ICE)
 
 func freeway():
-	var shake = 2 if flash>0 else 0
+	var shake = 2 if flash>0 and not p.lite else 0
 	draw_set_transform(Vector2(sin(clock*180),cos(clock*160))*shake)
 	draw_texture_rect_region(CITY,Rect2(0,0,640,180),Rect2(area*680+20+round(sin(age*.23)*17),0,640,180))
 	for i in 24:
@@ -442,9 +399,10 @@ func freeway():
 			box(x-12,y-41,26,3,INK)
 			box(x-10,y-40,22,2,ICE)
 	if area==1:
-		for i in 110:
+		for i in (36 if p.lite else 110):
 			var at = Vector2(fposmod(i*79-age*60,640),fmod(i*17+age*193,288))
 			draw_line(at,at+Vector2(-2,6),Color(ICE,.35))
+	draw_wrecks()
 	cars.sort_custom(func(a,b):return a.y<b.y)
 	for c in cars: vehicle(c)
 	draw_family()
@@ -463,8 +421,13 @@ func freeway():
 		sprite(BABIES,s.id,16,16,Vector2.ZERO,(1.7 if s.id==2 else 1.1)+sin(PI*t)*.45)
 		draw_set_transform(Vector2.ZERO)
 	effects_draw()
-	if flash>0: box(0,0,640,290,Color(WHITE,.12))
+	if flash>0 and not p.lite: box(0,0,640,290,Color(WHITE,.12))
 	draw_set_transform(Vector2.ZERO)
+	for item in drops:
+		var index = 2+mini(item.kind,2)
+		var pos = item.pos+Vector2(0,2*sin(item.life*8))
+		draw_arc(pos,15,0,TAU,16,INK,3)
+		sprite(BADGES,index,24,24,pos,1.15)
 	var mark = target()
 	if touch and held>=0 and ammo!=7:
 		draw_arc(mark,radius(ammo),0,TAU,32,Color(ICE,.4),1)
@@ -482,8 +445,53 @@ func _draw():
 	if previous!=screen:
 		cursor = 0
 		previous = screen
-	if screen in ["drive","pause","lost","win","clear"]: freeway()
-	elif screen!="menu": draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
+	if screen in ["drive","pause","lost"]: freeway()
+	elif screen not in ["menu","win","clear","garage","map"]:
+		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	if screen!="drive": menus()
+	if not notices.is_empty() and screen in ["drive","clear","win"] and intro<=0:
+		var y = 272 if screen=="drive" else 110
+		ribbon("Unlocked  /  "+notices[0],320,y,11,YELLOW)
 	if p.crt:
 		for y in range(0,360,2): box(0,y,640,1,Color(0,0,0,.16))
+
+func boss_intro():
+	box(0,38,640,251,Color("06041ed9"))
+	var shift = 0 if p.lite else int(640*pow(maxf(0,(intro-1.24)/.41),3))
+	draw_set_transform(Vector2(shift,0))
+	draw_colored_polygon([Vector2(0,105),Vector2(640,75),Vector2(640,219),Vector2(0,249)],PINK)
+	draw_colored_polygon([Vector2(0,109),Vector2(640,79),Vector2(640,215),Vector2(0,245)],INK)
+	for i in 28:
+		var x = fposmod(i*107-clock*260,680)-40
+		box(x,113+i*4,12+i%5*6,1,Color("352253"))
+	var at = Vector2(153,169)
+	sprite(RIGS,area+5,72,48,at,3)
+	sprite(CARS,10+area,48,40,at,3)
+	label("BOSS   /   WAVE %02d"%wave,294,132,13,ICE)
+	label(BOSS[area],294,166,20,YELLOW)
+	label(TAGLINES[area],294,193,12,WHITE)
+	draw_set_transform(Vector2.ZERO)
+
+func draw_wrecks():
+	for wreck in wrecks:
+		var t = wreck.life
+		if t<0: continue
+		var k = wreck.kind
+		var pos = wreck.pos
+		var scale_fx = (.72+.00215*(pos.y-80))*(1.64 if k>=10 else 1.0)
+		var side = wreck.sign
+		var hop = minf(t/.64,1)
+		var travel = side*36*hop
+		var at = pos+Vector2(travel,10*hop-190*hop*(1-hop))
+		var fade = clampf((1.3-t)*2.4,0,1)
+		if t<.64 and not p.lite:
+			draw_set_transform(at,side*PI*hop)
+			sprite(CARS,k,48,40,Vector2.ZERO,scale_fx,Color(.7,.55,.55))
+			draw_set_transform(pos+Vector2(-side*91*t,290*t*t-185*t),t*13)
+			sprite(BONNET,k%5,26,18,Vector2.ZERO,scale_fx)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			draw_set_transform(at,PI)
+			sprite(CARS,k,48,40,Vector2.ZERO,scale_fx,Color(.32,.22,.3,fade))
+			draw_set_transform(Vector2.ZERO)
+			sprite(BLAST,1+int(t*15)%4,64,64,at-Vector2(0,12),scale_fx*.66,Color(1,1,1,fade))

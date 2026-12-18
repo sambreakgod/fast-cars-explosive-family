@@ -33,12 +33,25 @@ with sync_playwright() as api:
         gold = (255,219,54)
         color(capture("title"),80,130,gold)
         if not mobile:
-            for n, name in [(2,"challenges"),(3,"garage"),(4,"scores"),(5,"settings"),(6,"credits")]:
-                tap(130,135+n*30)
+            for n, name in [(1,"map"),(3,"challenges"),(4,"garage"),(5,"scores"),(6,"settings"),(7,"credits")]:
+                tap(130,128+n*28)
                 capture(name)
                 page.keyboard.press("Escape")
                 page.wait_for_timeout(250)
-        tap(130,135)
+        if mobile:
+            tap(136,296)
+            tap(320,255)
+            assert page.evaluate("!!document.fullscreenElement")
+            page.evaluate("document.exitFullscreen()")
+            page.wait_for_timeout(700)
+            tap(320,306)
+            tap(130,156)
+            tap(196,66)
+            color(capture("locked"),196,87,(255,50,123))
+            tap(72,94)
+            tap(49,217)
+        else:
+            tap(130,128)
         page.wait_for_timeout(1400)
         color(capture("play"),606,16,gold)
         if mobile:
