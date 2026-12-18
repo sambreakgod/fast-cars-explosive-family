@@ -1,7 +1,13 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily"]
+const DIFFICULTIES = ["Cruise","Arcade","Overdrive"]
+const MEDALS = ["No medal","Bronze","Silver","Gold"]
+const DAILY = 5
+var roster = RandomNumberGenerator.new()
+var chapter = 0
+var panel = 0
 const AMMO = ["Baby Boom","The Twins","Fat Freddie","Sticky Ricky","NOS Baby","Crying Colin","Bouncing Barry","Nuclear Nigel"]
 const BOSS = ["Brian O'Chrome","Johnny Tran-sistor","The Rocker","Dom Torettoaster","NOS-2000"]
 const UP = ["Cyborg arm","Fire rate","Blast radius","Shot speed","Ammo capacity","Family charge","City armour"]
@@ -99,7 +105,16 @@ func change(page):
 	profile.save()
 	queue_redraw()
 
+func comic(index):
+	chapter = index
+	panel = 0
+	change("comic")
+
+func refresh_daily():
+	profile.rollover(int(Time.get_unix_time_from_system()/86400))
+
 func level(i):
+	if mode==DAILY: return 0
 	var n = p.up[i]
 	return n * (1.0 - .08*(n-1))
 
@@ -115,6 +130,10 @@ func start(index,selected=0):
 	replay = index==0 and selected>0 and selected!=p.wave
 	mode = index
 	wave = (selected if selected else p.wave) if mode==0 else 1
+	if mode==DAILY:
+		refresh_daily()
+		roster.seed = hash("Family"+str(p.daily_day))
+		wave = 4+10*(p.daily_day%5)
 	hp = max_hp()
 	score = 0
 	power = 0
@@ -159,6 +178,10 @@ func begin_wave():
 	scheduled = 21+mini(18,wave*2)+int(maxi(0,wave-9)*.45)
 	if boss_pending:
 		scheduled = int(scheduled*.55)
+	if mode==DAILY:
+		scheduled = 30+area*2
+	else:
+		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
 	remaining = scheduled
 	next_spawn = .4
 	next_civ = 3
@@ -184,9 +207,13 @@ func say(who,index):
 func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
+func best_score():
+	return p.daily_best if mode==DAILY else p.scores[mode]
+
 func points(n):
 	score += n
-	p.scores[mode] = maxi(score,p.scores[mode])
+	if mode==DAILY: p.daily_best = maxi(score,p.daily_best)
+	else: p.scores[mode] = maxi(score,p.scores[mode])
 	dirty = true
 
 func activate():
@@ -227,11 +254,28 @@ func target():
 				var dt = maxf(0,flight_time(c.pos)-maxf(0,c.stun))
 				var velocity = c.speed*(.68+.0042*(c.y-80))*(.74 if frenzy>0 else 1.0)
 				var y = minf(275,c.y+velocity*(dt+1.25*clampf(c.boost,0,dt)))
-				var lane = move_toward(c.lane,c.goal,dt*(3 if c.boss else 1.5))
+				var lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
 				pos = Vector2(lane_x(lane,y),y)
 	if mode==4 and fmod(age,12)>9:
 		pos.x += 26*sin(age*4)
 	return pos.clamp(Vector2(8,80),Vector2(632,286))
+
+# Predict the first impact only. Ricochets and delayed charges can move again.
+func civilian_risk(dest,id):
+	if id==7: return false
+	var dt = flight_time(dest)
+	for c in cars:
+		if c.kind<CIV: continue
+		var future = c.pos+Vector2(dt*55,0)
+		if c.kind==CIV:
+			var y = c.y+dt*c.speed*(.68+.0042*(c.y-80))
+			if y>=277: continue
+			future = Vector2(lane_x(c.lane,y),y)
+		if id==1:
+			var gap = Vector2(22+.1*(dest.y-80),0)
+			if minf(future.distance_to(dest-gap),future.distance_to(dest+gap))<=radius(id): return true
+		elif future.distance_to(dest)<=radius(id): return true
+	return false
 
 func fire():
 	if intro>0 or ending or cooldown>0 or stock[ammo]==0:
@@ -262,7 +306,7 @@ func hostile(c):
 func lane_x(lane,y):
 	return 320+(lane-2.5)*(41+.299*(y-78))
 
-func spawn(kind,lane=-1,y=84.0):
+func spawn(kind,lane=-1,y=84.0,variant=-1):
 	if lane<0:
 		lane = randi_range(0,5)
 		for attempt in 6:
@@ -273,7 +317,8 @@ func spawn(kind,lane=-1,y=84.0):
 	var boss = kind>=10 and kind<CIV
 	if boss and wave%10==0:
 		life+=4
-	var c = {"kind":kind,"lane":float(lane),"goal":float(lane),"y":y,"pos":Vector2(lane_x(lane,y),y),
+	if variant>=0: life = [1,3,3,1][variant]
+	var c = {"variant":variant,"kind":kind,"lane":float(lane),"goal":float(lane),"y":y,"pos":Vector2(lane_x(lane,y),y),
 		"hp":life,"maxhp":life,"speed":randf_range(22,28)+minf(16,wave*.4),"time":0.0,
 		"boss":boss,"stun":0.0,"shield":false,"warn":0.0,"action":3.0,"boost":0.0,"hit":0.0,"phase":0,"attack":0,"shield_time":0.0,"turns":0,"morph":0.0}
 	if kind==WALK:
@@ -287,6 +332,8 @@ func spawn(kind,lane=-1,y=84.0):
 		c.speed*=1.55
 	elif kind==2:
 		c.speed*=.75
+	if variant==2: c.speed*=.82
+	if mode!=DAILY: c.speed*=[.87,1.0,1.09][p.difficulty]
 	cars.append(c)
 	if kind<WALK:
 		sound.fx(10,randf_range(.85,1.3))
@@ -300,10 +347,21 @@ func traffic(dt):
 		var order = scheduled-remaining
 		if wave<=3 and order<4:
 			kind = 0 if order<3 else 1
-		var lead = spawn(kind)
+		var variant = -1
+		var lane_id = -1
+		if mode==DAILY:
+			kind = roster.randi_range(0,5+area)
+			lane_id = roster.randi_range(0,5)
+		if wave>=3 and order%7==4:
+			var unlocked = 1+int(wave>=6)+int(wave>=11)+int(wave>=16)
+			var offset = p.daily_day if mode==DAILY else wave
+			variant = (offset+order/7)%unlocked
+			kind = [0,2,2,0][variant]
+		var lead = spawn(kind,lane_id,84.0,variant)
+		if mode==DAILY: lead.speed = 24+area*3
 		remaining-=1
 		# A side-by-side pair creates a deliberate two-car shot. Keep the last spawn on schedule.
-		if remaining>=2 and order%(6 if wave<4 else 5)==1:
+		if mode!=DAILY and remaining>=2 and order%(6 if wave<4 else 5)==1:
 			var side = 1 if lead.lane<3 else -1
 			var lane = int(lead.lane)+side
 			if not cars.any(func(c):return c.lane==lane and c.y<115):
@@ -314,8 +372,8 @@ func traffic(dt):
 		boss_pending = false
 		spawn(10+area,2)
 	if not ending and age>=next_civ:
-		spawn(CIV)
-		next_civ+=randf_range(4,7)*(.4 if mode==2 else 1.3 if wave<=2 else 1.0)
+		spawn(CIV, int(next_civ*7+p.daily_day)%6 if mode==DAILY else -1)
+		next_civ+=5.5 if mode==DAILY else randf_range(4,7)*(.4 if mode==2 else 1.3 if wave<=2 else 1.0)
 	if not ending and age>=next_walk:
 		spawn(WALK,0,[227,282].pick_random())
 		next_walk+=18
@@ -332,6 +390,15 @@ func traffic(dt):
 		c.shield_time-=dt
 		c.morph-=dt
 		c.shield = (c.kind==8 and fmod(c.time,3)<1.3) or c.shield_time>0
+		match c.variant:
+			0: # Intercept the lane directly below Tin.
+				if fmod(c.time,2.4)<dt:
+					c.goal = clampf(round((tin-320)/90.0+2.5),0,5)
+					c.boost = .52
+			1: # Monster truck winds up, then charges.
+				if fmod(c.time,3.2)<dt: c.boost = 1.1
+			2: c.shield = fmod(c.time,3.6)<1.55
+			3: c.goal = 2.5+2.5*sin(c.time*1.6)
 		if c.kind in [1,9] and abs(c.goal-c.lane)<.01 and randf()<dt*1.35:
 			c.goal = clampf(c.goal+[-1,1].pick_random(),0,5)
 		if c.kind==3:
@@ -347,7 +414,7 @@ func traffic(dt):
 			spawn(0,(int(c.lane)+1)%6,c.y-12)
 		if c.boss:
 			boss_move(c,dt)
-		c.lane = move_toward(c.lane,c.goal,dt*(3 if c.boss else 1.5))
+		c.lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
 		c.y+=dt*c.speed*(2.25 if c.boost>0 else 1.0)*(.74 if frenzy>0 and hostile(c) else 1.0)*(.68+.0042*(c.y-80))
 		c.pos = Vector2(lane_x(c.lane,c.y),c.y)
 		if c.y>=277:
@@ -559,7 +626,7 @@ func explode(pos,id,rescue=true):
 			var delay = minf(.25,chain*.045)
 			burst(c.pos,81 if c.boss else 35,-1,delay)
 			if wrecks.size()<(3 if p.lite else 9):
-				wrecks.append({"kind":c.kind,"pos":c.pos,"life":-delay,"sign":1 if int(c.lane)%2 else -1})
+				wrecks.append({"variant":c.variant,"kind":c.kind,"pos":c.pos,"life":-delay,"sign":1 if int(c.lane)%2 else -1})
 			pop(c.pos,"+%d"%value)
 			todo.append(c.pos)
 			if combo in [3,6,10,20]:
@@ -591,8 +658,15 @@ func finish_wave():
 	profile.earn(bonus)
 	coins_gained = p.coins-wave_coins
 	hp = mini(max_hp(),hp+10)
+	if mode==DAILY:
+		p.medal = maxi(p.medal,rating)
+		if rating==3 and not p.daily_gold:
+			p.daily_gold = true
+			notify_unlock("Prism trail")
 	if mode==0:
+		var before = profile.suit_count()
 		p.stars[wave-1] = maxi(rating,p.stars[wave-1])
+		if before==5 and profile.suit_count()==6: notify_unlock("Ghost suit")
 		if replay:
 			sound.fx(9)
 			change("clear")
@@ -606,7 +680,7 @@ func finish_wave():
 		p.wave = wave%50+1
 		if wave==50:
 			profile.award(7)
-			change("win")
+			comic(5)
 			return
 	sound.fx(9)
 	change("clear")
@@ -614,7 +688,7 @@ func finish_wave():
 func _process(dt):
 	clock+=dt
 	page_age+=dt
-	if not notices.is_empty() and screen!="pause":
+	if not notices.is_empty() and screen not in ["pause","comic"]:
 		notice_time-=dt
 		if notice_time<=0:
 			notices.pop_front()
@@ -654,9 +728,9 @@ func _process(dt):
 	if screen!="drive": return
 	if held>=0: fire()
 	projectiles(dt)
-	for e in effects.duplicate():
-		e.life+=dt
-		if e.life>1.32: effects.erase(e)
+	for i in range(effects.size()-1,-1,-1):
+		effects[i].life+=dt
+		if effects[i].life>1.32: effects.remove_at(i)
 	if screen=="drive" and not boss_pending and remaining==0 and not cars.any(func(c): return c.kind<CIV):
 		ending = true
 		if shots.is_empty():

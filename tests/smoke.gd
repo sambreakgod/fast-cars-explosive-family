@@ -130,6 +130,7 @@ func test():
 					if car not in g.cars: break
 					g.explode(car.pos-Vector2(0,6),3)
 			if g.screen!="drive": break
+		if i==50 and g.screen=="comic": g.select("skip")
 		check(g.screen==("win" if i==50 else "clear"),"wave finish "+str(i))
 		check((i%5==0)==(bosses>0),"boss schedule "+str(i))
 		check(g.age>=45 and g.age<60,"wave timing "+str(i))

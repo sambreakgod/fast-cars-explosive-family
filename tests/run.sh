@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 export FAMILY_TEST=isolated
+unset FAMILY_CAMPAIGN
 godot --headless --check-only -s scripts/game.gd
 timeout 90 godot --headless --script tests/smoke.gd 2>&1 | tee "$XDG_DATA_HOME/test.log"
 grep -q 'FAMILY TEST: .* 0 failures' "$XDG_DATA_HOME/test.log"
@@ -17,3 +18,11 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/beta3.gd 2>&1 | tee "$XDG_DATA_HOME/beta3.log"
 grep -q 'BETA 3: .* 0 failures' "$XDG_DATA_HOME/beta3.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/beta3.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/beta4.gd 2>&1 | tee "$XDG_DATA_HOME/beta4.log"
+grep -q 'BETA 4: .* 0 failures' "$XDG_DATA_HOME/beta4.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/beta4.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+FAMILY_CAMPAIGN=1 timeout 120 godot --headless --script tests/opening.gd 2>&1 | tee "$XDG_DATA_HOME/campaign.log"
+grep -q 'PASS campaign' "$XDG_DATA_HOME/campaign.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/campaign.log" || exit 1

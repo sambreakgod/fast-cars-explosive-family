@@ -5,18 +5,24 @@ Run from the project root after importing in Godot. The test runner uses an isol
 ## Automated coverage
 
 - [x] Run tools/web.sh using Godot 4.7.2. Check import, script parsing, test exit status, non-empty export files and disabled threading.
-- [x] Run tests/run.sh. Expect 192 base checks and 49 Beta 3 checks, a save reload check in a second Godot process and a separate five-wave playthrough.
+- [x] Run tests/run.sh. Expect 192 base checks, 49 Beta 3 checks and 29 Beta 4 checks, a save reload check in a second Godot process and a separate five-wave playthrough.
 - [x] Verify legacy star migration, locked wave handling, replay and retry, best ratings, outfits, unlock notices, pickups, reduced effects, timed boss intros and attack changes across all five bosses.
 - [x] Verify cooldown, indicated landing position, touch drag and release, split shots, delayed sticking, sonic stun, bounce, stock consumption and nuclear civilian immunity.
 - [x] Verify exact chain score and combo tiers, civilian and pedestrian penalties, ordinary, heavy and boss escapes, defeat, restart, pause and Family First.
 - [x] Simulate 50 story waves. Check wave timing, all ten boss spawns, victory, achievement and area progression. This uses direct impact calls with civilians isolated. It checks the rules and schedule, not human difficulty.
-- [x] Check all five mode starts, purchase and reload an upgrade, reject malformed JSON and preserve high scores across a process restart.
+- [x] Check all six mode starts, purchase and reload an upgrade, reject malformed JSON and preserve high scores across a process restart.
 - [x] Verify assisted lead, assist toggle, stun, arc endpoints, boss warning priority and boss HUD cleanup.
 - [x] Run tests/opening.gd through the test runner. This plays the first five waves at a simulated 60 updates per second with touch input, cooldowns and civilians. It requires the boss warning, a close pair and a combo. It is separate from the 50-wave schedule test.
 - [x] Destroy 60 cars simultaneously and verify effect cleanup. This test measures simulation time only.
 - [x] Serve build/web and run python tests/browser.py. Check Chromium desktop and a landscape touch viewport. Capture menus, inspect the rendered canvas, drag Tin in the touch viewport, select Fat Freddie, fire, pause and restart. Screenshots go to build/checks. Browser automation uses a fresh profile and checks console errors.
 
+- [x] Verify intro skip, automatic panels, all city transitions, ending, stock daily loadout, repeatable roster, medal rollover, difficulty, secret suit, traffic variants and civilian warning.
+- [x] Run the extended tests/opening.gd campaign through tests/run.sh with tier-three upgrades, civilian traffic, touch targeting and active cooldowns. The simulated player reads vehicle state and avoids projected civilian hits. A separate opening run uses no upgrades.
+- [x] Run `python tests/offline.py` after the web build. The test serves a nested path, waits for service worker activation, stops the HTTP server, disables network access and reloads the game in Chromium.
+
 ## Release playtest still needed
+
+- [ ] Install on a physical phone and relaunch in airplane mode. Confirm a later release replaces the cached game after closing all tabs.
 
 - [ ] Play ten uninterrupted waves without test helpers. Check health, supply and coin economy. Compare regular and major bosses.
 - [ ] Complete a campaign manually with normal civilian traffic. Check late-game challenge balance, outfits, all achievements and maximum upgrade tiers.

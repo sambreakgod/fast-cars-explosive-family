@@ -152,7 +152,7 @@ func garage():
 	button("outfit",profile.SUITS[p.outfit],24,247,184,34)
 	var count = profile.suit_count()
 	label("Suit %d / %d"%[p.outfit+1,count],116,299,11,ICE,true)
-	label("Next at wave %d"%profile.GATES[count] if count<5 else "All suits unlocked",116,319,11,YELLOW,true)
+	label("Next at wave %d"%profile.GATES[count] if count<5 else "Secret / 100 stars" if count==5 else "All suits unlocked",116,319,11,YELLOW,true)
 	label(garage_note if clock<note_timer else "Select a part to upgrade",235,322,10,ICE)
 	button(garage_from,"Back",481,302,137,34)
 
@@ -164,7 +164,7 @@ func results():
 		var x = fmod(147*i+clock*23,640)
 		var y = fmod(i*87+page_age*(35+i),298)
 		box(x,y,2,4,[PINK,ICE,YELLOW][i%3])
-	label("Humanity wins!" if screen=="win" else "Wave %02d clear!"%wave,320,40,26,YELLOW,true)
+	label("Humanity wins!" if screen=="win" else "Daily / "+MEDALS[rating] if mode==DAILY else "Wave %02d clear!"%wave,320,40,26,YELLOW,true)
 	for i in 3:
 		var t = clampf((page_age-i*.16)*5,0,1)
 		sprite(BADGES,0 if i<rating else 1,24,24,Vector2(260+60*i,82-20*(1-t)),2*t+.05)
@@ -183,7 +183,9 @@ func results():
 	label("Total   %08d"%score,142,250,13,YELLOW)
 	label("+%d coins"%coins_gained,386,250,12,ICE)
 	label("City %d    /    %s"%[hp,MODES[mode]],320,288,12,ICE,true)
-	if screen=="win" or replay:
+	if mode==DAILY:
+		button("retry","Retry",41,302,180,36)
+	elif screen=="win" or replay:
 		button("map","City map",41,302,180,36)
 	else:
 		button("next","Next wave",41,302,180,36)

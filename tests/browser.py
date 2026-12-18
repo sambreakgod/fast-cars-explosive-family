@@ -52,6 +52,8 @@ with sync_playwright() as api:
             tap(49,217)
         else:
             tap(130,128)
+            color(capture("comic"),344,314,gold)
+            tap(564,323)
         page.wait_for_timeout(1400)
         color(capture("play"),606,16,gold)
         if mobile:
@@ -85,6 +87,13 @@ with sync_playwright() as api:
         color(capture("pause"),252,177,gold)
         tap(315,220)
         color(capture("restart"),606,16,gold)
+        if not mobile:
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+            tap(320,265)
+            tap(130,212)
+            tap(320,245)
+            color(capture("daily"),606,16,gold)
         page.close()
         print("PASS", "mobile emulation" if mobile else "desktop")
     browser.close()

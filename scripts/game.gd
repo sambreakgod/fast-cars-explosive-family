@@ -1,4 +1,4 @@
-extends "res://scripts/cabinet.gd"
+extends "res://scripts/show.gd"
 
 func title_screen():
 	draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
@@ -19,11 +19,12 @@ func title_screen():
 		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("BETA  3.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("BETA  4.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 func menus():
 	match screen:
 		"menu": title_screen()
+		"comic": draw_comic()
 		"map": city_map()
 		"clear","win": results()
 		"pause","lost":
@@ -53,15 +54,18 @@ func menus():
 			heading("Settings")
 			for i in 4:
 				var key = ["sound","assist","crt","lite"][i]
-				button(key,["Audio","Touch assist","CRT lines","Reduced effects"][i]+("   ON" if p[key] else "   OFF"),159,78+i*40,322,34)
+				button(key,["Audio","Touch assist","CRT lines","Reduced effects"][i]+("   ON" if p[key] else "   OFF"),159,65+i*34,322,31)
+			button("difficulty","Difficulty / "+DIFFICULTIES[p.difficulty],159,201,322,31)
 			button("fullscreen","Fullscreen   /   F",159,238,322,34)
 			button("menu","Back",210,292)
 		"challenges":
 			heading("Challenges")
 			for i in 3:
 				var gate = [3,5,10][i]
-				button("mode"+str(i+2),MODES[i+2]+("   /   Beat %d"%gate if p.best<=gate else ""),128,84+67*i,384,32)
-				label(["More civilians. Watch the blast zone.","Limited deliveries. Make every shot count.","Marriage trouble. Watch for aim drift."][i],320,135+67*i,12,ICE,true)
+				button("mode"+str(i+2),MODES[i+2]+("   /   Beat %d"%gate if p.best<=gate else ""),128,65+54*i,384,30)
+				label(["More civilians. Watch the blast zone.","Limited deliveries. Make every shot count.","Marriage trouble. Watch for aim drift."][i],320,111+54*i,12,ICE,true)
+			button("daily","Daily / Stock gear",128,229,384,32)
+			label("%s    Best %08d    /    Resets 00 UTC"%[MEDALS[p.medal],p.daily_best],320,281,12,YELLOW,true)
 			button("menu","Back",210,301)
 		"credits":
 			heading("BreakGod Studios")
@@ -108,13 +112,26 @@ func select(id):
 				note_timer = 0
 				garage_from = screen
 				change(id)
-			"story": start(0)
+			"story":
+				if p.wave==1: comic(0)
+				else: start(0)
+			"advance","skip": advance(id=="skip")
+			"challenges":
+				refresh_daily()
+				change(id)
+			"daily": start(DAILY)
+			"difficulty":
+				p.difficulty = (p.difficulty+1)%3
+				cursor = 4
+				profile.save()
 			"endless": start(1)
 			"retry": start(mode,wave if replay else 0)
 			"resume": change("drive")
 			"next":
-				wave+=1
-				begin_wave()
+				if mode==0 and wave%10==0: comic(wave/10)
+				else:
+					wave+=1
+					begin_wave()
 			"outfit":
 				p.outfit = (p.outfit+1)%profile.suit_count()
 				cursor = 7
@@ -166,6 +183,7 @@ func _input(event):
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
 			elif screen=="garage": change(garage_from)
+			elif screen=="comic": advance(true)
 			else: change("menu")
 		elif screen=="drive":
 			if key>=KEY_1 and key<=KEY_8: pick(key-KEY_1)
@@ -235,7 +253,15 @@ func vehicle(c):
 	if c.kind==14:
 		for side in [-1,1]:
 			sprite(CARS,7,48,40,pos+Vector2(17*side,-6)*z,z*.66)
-	sprite(CARS,c.kind if bad else CIV,48,40,pos,z,Color(2,2,2) if c.hit>0 else Color.WHITE)
+	var tint = Color(2,2,2) if c.hit>0 else Color.WHITE
+	if c.variant>=0:
+		if c.variant==3:
+			for side in [-1,1]: box(pos.x+side*11-2,pos.y+9,4,11+sin(age*24)*3,ICE)
+			pos = pos+Vector2(0,3*sin(age*6))
+		sprite(RIVALS,c.variant,48,40,pos,z,tint)
+		if c.variant==0: box(pos.x-7,pos.y-12*z,14,3,ICE if int(age*10)%2 else PINK)
+		if c.variant==1 and fmod(c.time,3.2)>2.55: label("!",pos.x,pos.y-17,16,YELLOW,true)
+	else: sprite(CARS,c.kind if bad else CIV,48,40,pos,z,tint)
 	if c.hp<c.maxhp:
 		box(pos.x-w,pos.y-22*z,2*w,3,INK)
 		box(pos.x-w,pos.y-22*z,2*w*c.hp/c.maxhp,2,YELLOW)
@@ -293,7 +319,10 @@ func effects_draw():
 func hud():
 	box(0,0,640,38,INK)
 	box(0,37,640,1,Color("694592"))
-	for item in [["Score",16,"%08d"%score],["Best",124,"%08d"%p.scores[mode]],["Wave",232,"%02d"%wave],["Left",284,str(remaining+int(boss_pending)+cars.filter(func(c):return c.kind<CIV).size())],["Combo",346,"x%d"%multiplier()],["City",423,str(hp)]]:
+	var left = remaining+int(boss_pending)
+	for c in cars:
+		if c.kind<CIV: left+=1
+	for item in [["Score",16,"%08d"%score],["Best",124,"%08d"%best_score()],["Wave",232,"%02d"%wave],["Left",284,str(left)],["Combo",346,"x%d"%multiplier()],["City",423,str(hp)]]:
 		label(item[0],item[1],13,10,ICE)
 		label(item[2],item[1],31,12 if item[1]<200 else 14,WHITE if item[1]!=346 else YELLOW)
 	box(467,18,113,10,Color("42204b"))
@@ -390,7 +419,9 @@ func freeway():
 	for i in 24:
 		box((i*91)%640,44+((i*43)%46),2,1,Color(ICE,.5+.49*sin(age*4+i)))
 	draw_district()
-	draw_texture(ROAD,Vector2.ZERO)
+	sprite(LANDMARKS,area,100,140,Vector2(124,113))
+	draw_texture_rect_region(ROAD,Rect2(0,0,640,290),Rect2(640*area,0,640,290))
+	weather()
 	for side in [-1,1]:
 		for i in 3:
 			var y = 106+i*47
@@ -412,7 +443,7 @@ func freeway():
 		if s.stick==null:
 			for n in range(1,6):
 				var prior = arc_position(s,maxf(0,t-.055*n))
-				box(prior.x,prior.y,6-n,6-n,Color(ICE if s.id==4 else YELLOW,.85-.13*n))
+				box(prior.x,prior.y,6-n,6-n,Color(Color.from_hsv(fmod(age+n*.15,1),.85,1) if p.daily_gold else ICE if s.id==4 else YELLOW,.85-.13*n))
 			draw_arc(s.end,9+5*(1-t),0,TAU,16,Color(YELLOW,.75),1)
 		if s.id==4: draw_line(s.from,location,ICE,2)
 		if s.id==3 and s.stick!=null: draw_arc(location,11+sin(t*30)*4,0,TAU,16,PINK,2)
@@ -421,6 +452,7 @@ func freeway():
 		sprite(BABIES,s.id,16,16,Vector2.ZERO,(1.7 if s.id==2 else 1.1)+sin(PI*t)*.45)
 		draw_set_transform(Vector2.ZERO)
 	effects_draw()
+	overdrive()
 	if flash>0 and not p.lite: box(0,0,640,290,Color(WHITE,.12))
 	draw_set_transform(Vector2.ZERO)
 	for item in drops:
@@ -429,6 +461,9 @@ func freeway():
 		draw_arc(pos,15,0,TAU,16,INK,3)
 		sprite(BADGES,index,24,24,pos,1.15)
 	var mark = target()
+	if civilian_risk(mark,ammo):
+		draw_arc(mark,18,0,TAU,20,PINK,2)
+		label("Civilian!",clampf(mark.x,50,590),mark.y-22,11,PINK,true)
 	if touch and held>=0 and ammo!=7:
 		draw_arc(mark,radius(ammo),0,TAU,32,Color(ICE,.4),1)
 	if ammo==1:
@@ -446,7 +481,7 @@ func _draw():
 		cursor = 0
 		previous = screen
 	if screen in ["drive","pause","lost"]: freeway()
-	elif screen not in ["menu","win","clear","garage","map"]:
+	elif screen not in ["menu","win","clear","garage","map","comic"]:
 		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	if screen!="drive": menus()
 	if not notices.is_empty() and screen in ["drive","clear","win"] and intro<=0:
@@ -476,7 +511,8 @@ func draw_wrecks():
 	for wreck in wrecks:
 		var t = wreck.life
 		if t<0: continue
-		var k = wreck.kind
+		var k = wreck.variant if wreck.variant>=0 else wreck.kind
+		var sheet = RIVALS if wreck.variant>=0 else CARS
 		var pos = wreck.pos
 		var scale_fx = (.72+.00215*(pos.y-80))*(1.64 if k>=10 else 1.0)
 		var side = wreck.sign
@@ -486,12 +522,12 @@ func draw_wrecks():
 		var fade = clampf((1.3-t)*2.4,0,1)
 		if t<.64 and not p.lite:
 			draw_set_transform(at,side*PI*hop)
-			sprite(CARS,k,48,40,Vector2.ZERO,scale_fx,Color(.7,.55,.55))
+			sprite(sheet,k,48,40,Vector2.ZERO,scale_fx,Color(.7,.55,.55))
 			draw_set_transform(pos+Vector2(-side*91*t,290*t*t-185*t),t*13)
 			sprite(BONNET,k%5,26,18,Vector2.ZERO,scale_fx)
 			draw_set_transform(Vector2.ZERO)
 		else:
 			draw_set_transform(at,PI)
-			sprite(CARS,k,48,40,Vector2.ZERO,scale_fx,Color(.32,.22,.3,fade))
+			sprite(sheet,k,48,40,Vector2.ZERO,scale_fx,Color(.32,.22,.3,fade))
 			draw_set_transform(Vector2.ZERO)
 			sprite(BLAST,1+int(t*15)%4,64,64,at-Vector2(0,12),scale_fx*.66,Color(1,1,1,fade))

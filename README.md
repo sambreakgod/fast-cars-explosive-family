@@ -4,7 +4,16 @@ A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched to
 
 ![Title illustration](art/title.png)
 
-## Beta 3 · Full Throttle
+## Beta 4 · Maximum Overdrive
+
+Start **Play** at wave one for the opening comic. Follow the story through four city transitions and the ending. Panels advance automatically. Choose Continue to move ahead or Skip to jump straight into action. The city map lets you replay unlocked waves directly.
+
+- Choose **Cruise**, **Arcade** or **Overdrive** in Settings. This changes traffic density and speed. Campaign progress and mode records are shared across difficulties.
+- Open **Challenges → Daily** for a single wave with stock equipment and a daily enemy roster. The city rotates at midnight UTC. Enemy movements and drops can vary. Clear the wave for bronze, meet one optional objective for silver, or protect every civilian and stop every escape for gold. Gold unlocks a permanent prism trail. Records are local.
+- Watch for police interceptors steering toward Tin, charging monster trucks, shielded lorries and weaving flying cars. The pink civilian warning predicts danger at first impact. Check the road again before a delayed detonation or bounce.
+- Find a sixth suit by clearing wave 40 and collecting 100 story stars. Reduced effects turns off the Family First portrait flash and lightning.
+
+## City map and rewards
 
 **City map** shows the five stops and ten waves in each. Select a city to preview it, then select an unlocked wave. Play continues the current story checkpoint. Replaying an earlier wave can raise its star rating and earn coins without moving that checkpoint. A clear earns one star, protecting civilians earns another and preventing all escapes earns the third. Older saves get one star per recorded clear.
 
@@ -23,6 +32,8 @@ Touch assist predicts where the nearest hostile will be when your shot lands. Ho
 Use Godot **4.7.2 standard** for the tested build. Import project.godot, open the project, and press F5. All game art and audio are included. No Python tooling is needed to play natively.
 
 For browser play, extract the release ZIP into its own folder and run `python -m http.server 3000` from that folder. Open the server in a WebGL 2 browser. Directly opening index.html from disk prevents the browser from loading WebAssembly. The initial tap or click enables audio. Use landscape on mobile.
+
+For offline play, load the game over HTTPS or localhost and leave the first visit online while the browser caches the game. Use Install app or Add to Home Screen where supported. Reopen the same site or installed app to play offline. Close all game tabs and reopen online to pick up a waiting update. Browser storage limits or clearing site data can remove the cached build and save.
 
 | Action | Keyboard and mouse | Touch |
 |---|---|---|
@@ -62,7 +73,7 @@ tools/web.sh
 python -m http.server 3000 --bind 127.0.0.1 -d build/web
 ```
 
-The installer reuses Godot 4.7.2 or downloads and verifies the official Linux editor and export templates. A fresh template download is about 1.2 GB. The web script imports assets, runs the isolated tests, and exports a single-threaded build. On other platforms install the matching official templates through Godot and export the Web preset to build/web/index.html. The project uses Compatibility rendering and nearest-neighbour 640 × 360 scaling.
+The installer reuses Godot 4.7.2 or downloads and verifies the official Linux editor and export templates. A fresh template download is about 1.2 GB. The web script imports assets, runs the isolated tests, and exports a single-threaded build. On other platforms install the matching official templates through Godot, export the Web preset to build/web/index.html and run `python3 tools/offline.py build/web` to package offline support. The project uses Compatibility rendering and nearest-neighbour 640 × 360 scaling.
 
 Run `tests/run.sh` after changes. For browser checks use `python tests/browser.py` from another terminal with Chromium, Python Playwright and Pillow installed. See [TESTING.md](TESTING.md) and [ROADMAP.md](ROADMAP.md).
 
