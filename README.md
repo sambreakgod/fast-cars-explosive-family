@@ -4,6 +4,23 @@ A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched to
 
 ![Title illustration](art/title.png)
 
+## Street Wars · 1.1
+
+Select **Street Wars 1–2P** on the title screen. Both modes run endless waves with a boss every fifth wave. A yellow **Wanted** tag marks a two-hit racer worth 500 extra points. A police warning precedes each striped roadblock. The barrier stops one ordinary hostile for 2.2 seconds. Bosses and civilians pass through.
+
+- **Solo pursuit** uses the regular controls, including touch. The helicopter follows wanted cars.
+- **Local co-op** adds traffic. P1 controls Tin and the special ammo. P2 pilots the helicopter by moving the cyan reticle and fires unlimited standard deliveries on a separate cooldown. Both players share points, city health, combos, Family First and civilian penalties.
+
+| Connected controllers | P1 on the bridge | P2 in the helicopter |
+| --- | --- | --- |
+| None | Mouse and A/D | Aim with I/J/K/L. Hold U to fire. |
+| One | Mouse and A/D | Right stick and RT/R2 or A/Cross |
+| Two | First controller | Second controller, right stick and RT/R2 or A/Cross |
+
+Connect the controllers and press a button on each before starting in a browser. Either controller can pause with Start. On disconnect, reconnect before resuming to keep both seats. Seats are assigned again on resume. Shared-screen co-op needs a keyboard or controllers for P2.
+
+Each mode has its own local record on the Street Wars screen. Neither advances the campaign. RC1 saves and backup codes load with both new records set to zero. Keep a copy of your older backup if you plan to return to RC1.
+
 ## Definitive Edition · 1.0 RC1
 
 Finish a wave on a streak of three or more to trigger slow motion with full effects enabled. Watch for explosive tankers from wave four in Story and Endless. Knock down six roadside signs in a single wave to unlock the Phantom duel in **Garage → Style → Art Gallery**. The first victory pays 200 coins. Style also lets you change hair, eyewear and cybernetic arms. Reach each city or collect its boss print to reveal its poster.

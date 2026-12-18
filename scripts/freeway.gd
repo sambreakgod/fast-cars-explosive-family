@@ -1,7 +1,14 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op"]
+const PURSUIT = 10
+const DUO = 11
+var patrol = preload("res://scripts/patrol.gd").new()
+
+func street():
+	return mode in [PURSUIT,DUO]
+
 const RUSH = 6
 const WEEKLY = 7
 const TRAIN = 8
@@ -143,6 +150,9 @@ func _ready():
 	Input.joy_connection_changed.connect(pad_connection)
 
 func pad_connection(device,connected):
+	if mode==DUO and device in [patrol.driver,patrol.gunner] and not connected:
+		patrol.reset_inputs()
+		if screen=="drive": change("pause")
 	if not connected and device==pad_device:
 		pad_device = -1
 		stick = Vector2.ZERO
@@ -157,6 +167,12 @@ func _notification(what):
 		profile.save()
 
 func change(page):
+	if page=="drive" and mode==DUO:
+		patrol.seats(Input.get_connected_joypads())
+		pad_move = 0
+		stick = Vector2.ZERO
+		trigger_down = false
+	else: patrol.reset_inputs()
 	screen = page
 	idle = 0
 	boot = 0
@@ -211,6 +227,7 @@ func start(index,selected=0):
 
 func begin_wave():
 	change("drive")
+	patrol.begin()
 	area = ((wave-1)/10)%5
 	cars.clear()
 	knockout = 0.0
@@ -244,7 +261,8 @@ func begin_wave():
 	frenzy = 0
 	cooldown = 0
 	ammo = 0
-	tin = 320
+	tin = 175 if mode==DUO else 320
+	if mode==DUO: aim = Vector2(180,175)
 	last_tin = tin
 	throw_time = 0
 	walk_time = 0
@@ -271,6 +289,7 @@ func begin_wave():
 	else:
 		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
 	if mode==0 and wave<=3: scheduled-=4-wave
+	if street(): scheduled+=14 if mode==DUO else 4
 	remaining = scheduled
 	next_spawn = .4
 	next_civ = 3
@@ -292,6 +311,7 @@ func begin_wave():
 		next_walk = INF
 		age = 4.9
 		announce("Phantom" if mode==SECRET else "Boss Rush")
+	elif street(): announce("Street Wars / "+MODES[mode])
 	elif mode==WEEKLY: announce(WEEK_TASKS[p.week%3])
 	else: announce("%s  /  Wave %02d" % [AREAS[area],wave])
 	say(2,(wave-1)%4)
@@ -350,6 +370,7 @@ func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
 func best_score():
+	if street(): return p.street_best[mode-PURSUIT]
 	if mode==SECRET: return p.phantom_best
 	if mode==TRAIN: return 0
 	if mode==WEEKLY: return p.weekly_best
@@ -359,7 +380,8 @@ func best_score():
 func points(n):
 	score += n
 	if mode==TRAIN: return
-	if mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
+	if street(): p.street_best[mode-PURSUIT] = maxi(score,best_score())
+	elif mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
 	elif mode==RUSH: p.rush_best = maxi(p.rush_best,score)
 	elif mode==WEEKLY: p.weekly_best = maxi(p.weekly_best,score)
 	elif mode==DAILY: p.daily_best = maxi(score,p.daily_best)
@@ -412,9 +434,9 @@ func target():
 	return pos.clamp(Vector2(8,80),Vector2(632,286))
 
 # Predict the first impact only. Ricochets and delayed charges can move again.
-func civilian_risk(dest,id):
+func civilian_risk(dest,id,flight=-1.0):
 	if id==7: return false
-	var dt = flight_time(dest)
+	var dt = flight_time(dest) if flight<0 else flight
 	for c in cars:
 		if c.kind<CIV: continue
 		var future = c.pos+Vector2(dt*55,0)
@@ -514,10 +536,21 @@ func traffic(dt):
 			var offset = p.daily_day if mode==DAILY else wave
 			variant = (offset+order/7)%unlocked
 			kind = [0,2,2,0][variant]
-		if mode in [0,1] and wave>=4 and order==9 and wave%3==1:
+		if mode in [0,1,PURSUIT,DUO] and wave>=4 and order==9 and wave%3==1:
 			variant = 4
 			kind = 2
+		var wanted = street() and age>=patrol.next_chase
+		if wanted:
+			kind = 4
+			variant = -1
+			patrol.next_chase = age+8
 		var lead = spawn(kind,lane_id,84.0,variant)
+		if wanted:
+			lead.wanted = true
+			lead.hp = 2
+			lead.maxhp = 2
+			lead.speed*=1.15
+			sound.fx(16)
 		if mode in [DAILY,WEEKLY]: lead.speed = 24+area*3
 		remaining-=1
 		# A side-by-side pair creates a deliberate two-car shot. Keep the last spawn on schedule.
@@ -577,6 +610,7 @@ func traffic(dt):
 		c.lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
 		c.y+=dt*c.speed*(2.25 if c.boost>0 else 1.0)*(.74 if frenzy>0 and hostile(c) else 1.0)*(.68+.0042*(c.y-80))
 		c.pos = Vector2(lane_x(c.lane,c.y),c.y)
+		if street(): patrol.intercept(self,c)
 		if c.y>=277:
 			cars.erase(c)
 			if hostile(c):
@@ -851,6 +885,11 @@ func explode(pos,id,rescue=true):
 			c.hit = .13
 			if c.hp>0: continue
 			cars.erase(c)
+			if c.get("wanted",false):
+				patrol.count+=1
+				points(500)
+				pop(c.pos,"+500 Bounty")
+				sound.fx(9,.88)
 			kills+=1
 			if chain>0: secondary+=1
 			combo+=1
@@ -977,7 +1016,7 @@ func _process(dt):
 			notice_time = 2.3
 	var paused = screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
-	var track = 7 if frenzy>0 else 6 if wave%5==0 else area+1
+	var track = 7 if frenzy>0 else 6 if wave%5==0 else 8 if street() else area+1
 	sound.music(track if racing else 0,dt,screen=="pause")
 	queue_redraw()
 	if screen!="drive": return
@@ -1025,6 +1064,7 @@ func _process(dt):
 	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
 	last_tin = tin
 	update_extras(dt)
+	if street(): patrol.tick(self,dt)
 	traffic(dt)
 	if screen!="drive": return
 	if held>=0: fire()

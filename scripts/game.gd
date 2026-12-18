@@ -1,4 +1,4 @@
-extends "res://scripts/edition.gd"
+extends "res://scripts/street.gd"
 
 const LEVELS = ["music_level","fx_level","voice_level"]
 
@@ -21,13 +21,15 @@ func title_screen():
 		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("1.0 RC1    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("1.1    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 	button("train","Learn to play",438,306,189,39)
+	button("street","Street Wars  1-2P",246,306,186,39)
 
 func menus():
 	match screen:
 		"menu": title_screen()
+		"street": street_menu()
 		"club": club()
 		"backup": backup_screen()
 		"gallery": gallery()
@@ -49,7 +51,7 @@ func menus():
 			heading("Paused" if screen=="pause" else "City fallen" if hp<=0 else "Boss escaped")
 			label("%s     %08d     %d COINS"%[MODES[mode],score,p.coins],320,90,14,ICE,true)
 			if screen=="pause":
-				label("Tap crates or catch them on the bridge",320,116,12,WHITE,true)
+				label("P2   /   Aim IJKL or right stick   /   Fire U or RT" if mode==DUO else "Tap crates or catch them on the bridge",320,116,12,WHITE,true)
 				label("Move A/D   Aim + hold   Ammo 1-8   Space special",320,139,12,YELLOW,true)
 				button("resume","Resume",210,168)
 				button("retry","Restart",210,207)
@@ -180,6 +182,8 @@ func select(id):
 			"hidden":
 				if p.secret: start(SECRET)
 				else: sound.fx(12)
+			"pursuit": start(PURSUIT)
+			"duo": start(DUO)
 			"train": start(TRAIN)
 			"rush": start(RUSH)
 			"weekly": start(WEEKLY)
@@ -289,6 +293,16 @@ func _input(event):
 		idle = 0
 		boot = 0
 		if wake: return
+	if screen=="drive" and mode==DUO:
+		if event is InputEventKey and event.keycode==KEY_U:
+			patrol.keyboard = event.pressed
+			return
+		if pad and event.device!=patrol.driver:
+			if event.device==patrol.gunner:
+				if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_START and event.pressed:
+					change("pause")
+				else: patrol.pad(event)
+			return
 	if pad:
 		event = pad_input(event)
 		if event==null: return
@@ -441,6 +455,11 @@ func effects_draw():
 				halo(pos,scale_fx*2.5,Color(YELLOW,.9*(1-t/.22)))
 				draw_arc(pos,scale_fx*(6+t*130),0,TAU,24,Color(YELLOW,1-t/.22),3)
 			sprite(BLAST,mini(8,int(t*14.5)),64,64,pos,scale_fx)
+			if not p.lite and t<.38 and budget>=12 and e.baby<0:
+				for spark in 9:
+					var ray = Vector2.from_angle(spark*2.4+pos.x)
+					var tip = pos+ray*(9+t*(83+spark*11))*scale_fx+Vector2(0,t*t*180)
+					draw_line(tip-ray*6,tip,Color(YELLOW if spark%2 else WHITE,1-t/.38),2)
 			if e.baby<0 and not p.lite and budget>8:
 				for i in 7:
 					var axis = Vector2.from_angle(i*2.4+pos.x)
@@ -478,7 +497,8 @@ func hud():
 	for i in 2: box(604+i*8,11,5,16,YELLOW)
 	box(0,289,640,71,INK)
 	label(AMMO[ammo],12,301,11,YELLOW)
-	if mode==WEEKLY: label(WEEK_TASKS[p.week%3]+("   %d/8"%precision_hits if p.week%3==2 else "   Failed" if (hurt if p.week%3==0 else escaped) else "   OK"),165,301,11,ICE)
+	if street(): label("Bounties  %02d     /     "%patrol.count+("P2   IJKL + U   /   RT" if mode==DUO else "Stop the wanted racers"),165,301,11,ICE)
+	elif mode==WEEKLY: label(WEEK_TASKS[p.week%3]+("   %d/8"%precision_hits if p.week%3==2 else "   Failed" if (hurt if p.week%3==0 else escaped) else "   OK"),165,301,11,ICE)
 	elif turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
 	elif mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
 	elif quote_time>0: label(quote,154,301,10,ICE)
@@ -581,7 +601,8 @@ func freeway():
 	sprite(LANDMARKS,area,100,140,Vector2(124,113))
 	draw_texture_rect_region(ROAD,Rect2(0,0,640,290),Rect2(640*area,0,640,290))
 	weather()
-	sky_traffic()
+	if street(): patrol_sky()
+	else: sky_traffic()
 	roadside()
 	for side in [-1,1]:
 		for i in 3:
@@ -604,8 +625,8 @@ func freeway():
 		if s.stick==null:
 			for n in range(1,6):
 				var prior = arc_position(s,maxf(0,t-.055*n))
-				box(prior.x,prior.y,6-n,6-n,Color(Color.from_hsv(fmod(age+n*.15,1),.85,1) if p.daily_gold else ICE if s.id==4 else YELLOW,.85-.13*n))
-			draw_arc(s.end,9+5*(1-t),0,TAU,16,Color(YELLOW,.75),1)
+				box(prior.x,prior.y,6-n,6-n,Color(Color.from_hsv(fmod(age+n*.15,1),.85,1) if p.daily_gold else ICE if s.id==4 or s.get("air",false) else YELLOW,.85-.13*n))
+			draw_arc(s.end,9+5*(1-t),0,TAU,16,Color(ICE if s.get("air",false) else YELLOW,.75),1)
 		if s.id==4: draw_line(s.from,location,ICE,2)
 		if s.id==3 and s.stick!=null: draw_arc(location,11+sin(t*30)*4,0,TAU,16,PINK,2)
 		var tilt = [0.25,0.65,0.12,0.5,0.7,0.3,6.28,0.04][s.id]
@@ -645,6 +666,7 @@ func freeway():
 		var angle = i*PI/2+age
 		draw_arc(mark,12,angle,angle+.93,6,YELLOW,2)
 	box(mark.x-1,mark.y-1,3,3,WHITE)
+	if street(): patrol_overlay(mark)
 	hud()
 
 func _draw():

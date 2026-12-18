@@ -1,4 +1,11 @@
-# Release candidate test checklist
+# Street Wars test checklist
+
+- Run tests/run.sh for the 18 additional patrol checks. These cover simulated controller events, concurrent launches, civilian penalties, barriers, record isolation and RC1 backup migration.
+- Serve build/web on port 3000. Run python tests/street.py for both menu routes and python tests/browser_audio.py --street for gameplay levels, mute and resume.
+- Check two physical controllers, one controller with mouse, and I/J/K/L with U while P1 fires. Disconnect each pad mid-shot. Resume and verify no stuck inputs.
+- Check a wanted racer at both screen edges with reduced effects on and off. Confirm the roadblock expires after one hit and escorts pass safely.
+
+## Release candidate checks
 
 - Run tools/web.sh to include tests/release.gd for simulated gamepad input, transfer integrity, undo, tankers, finishers, the Phantom unlock and the idle display.
 - Serve build/web on localhost port 3000. Run python tests/transfer.py with Chromium and Playwright to download, replace and undo a profile.
@@ -12,7 +19,7 @@ Run from the project root after importing in Godot. The test runner uses an isol
 ## Automated coverage
 
 - [x] Run tools/web.sh using Godot 4.7.2. Check import, script parsing, test exit status, non-empty export files and disabled threading.
-- [x] Run tests/run.sh. Expect 192 base checks, 49 Beta 3 checks, 29 Beta 4 checks, 29 Beta 5 checks and 45 Beta 6 checks, a save reload check in a second Godot process and a separate five-wave playthrough.
+- [x] Run tests/run.sh. Expect 192 base checks, 49 Beta 3 checks, 29 Beta 4 checks, 29 Beta 5 checks 45 Beta 6 checks, 18 RC1 checks and 18 patrol checks, a save reload check in a second Godot process and a separate five-wave playthrough.
 - [x] Verify legacy star migration, locked wave handling, replay and retry, best ratings, outfits, unlock notices, pickups, reduced effects, timed boss intros and attack changes across all five bosses.
 - [x] Verify cooldown, indicated landing position, touch drag and release, split shots, delayed sticking, sonic stun, bounce, stock consumption and nuclear civilian immunity.
 - [x] Verify exact chain score and combo tiers, civilian and pedestrian penalties, ordinary, heavy and boss escapes, defeat, restart, pause and Family First.

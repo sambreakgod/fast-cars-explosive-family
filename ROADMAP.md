@@ -28,7 +28,11 @@ The practice range, weapon guide, weekly objectives, mission rewards, collectibl
 
 The candidate adds gamepad controls, portable saves with undo, a custom shop, a city gallery, a secret duel, tanker chains, cinematic finishes, city music variations and reproducible press footage. Windows and Android test packages accompany the web build.
 
-## Version 1.0 playtest
+## 1.1 · Street Wars
+
+Solo police pursuits and local helicopter co-op add wanted cars, roadblocks, a dedicated guitar track and separate score records. Next, playtest co-op difficulty and controller hot-plug behaviour on hardware. Survival mode, instant replays, new bosses and story cutscenes remain future ideas.
+
+## Playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
 2. Evaluate the timing of boss finishes and add a comic replay gallery for completed chapters.
