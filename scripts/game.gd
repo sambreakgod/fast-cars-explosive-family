@@ -21,15 +21,18 @@ func title_screen():
 		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("1.1    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("1.2    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 	button("train","Learn to play",438,306,189,39)
 	button("street","Street Wars  1-2P",246,306,186,39)
+	button("arena","Maximum Carnage",410,260,217,39)
 
 func menus():
 	match screen:
 		"menu": title_screen()
 		"street": street_menu()
+		"arena": arena_menu()
+		"highlight": play_highlight()
 		"club": club()
 		"backup": backup_screen()
 		"gallery": gallery()
@@ -62,6 +65,7 @@ func menus():
 				label("Wave %02d   /   %d wrecks"%[wave,p.kills-wave_kills],320,159,12,YELLOW,true)
 				button("retry","Play again",210,186)
 			button("menu","Main menu",210,254)
+			if not reel.clip.is_empty(): button("watch","Replay",446,254,144,36)
 			if screen=="pause": button("mixer","Audio mixer",210,293)
 		"garage": garage()
 		"scores":
@@ -135,7 +139,15 @@ func select(id):
 		if i==2: sound.speak(0,3)
 		profile.save()
 		return
-	if id.begins_with("claim"):
+	if id.begins_with("titan"):
+		var choice = int(id.right(1))
+		if choice==3 and (p.crowns & 7)!=7:
+			sound.fx(12)
+			cursor = 3
+			return
+		titan = choice
+		start(ARENA)
+	elif id.begins_with("claim"):
 		cursor = int(id.right(1))
 		claim_task(cursor)
 	elif id.begins_with("demo"):
@@ -182,6 +194,10 @@ func select(id):
 			"hidden":
 				if p.secret: start(SECRET)
 				else: sound.fx(12)
+			"watch":
+				reel.origin = screen
+				change("highlight")
+			"leave_clip": change(reel.origin)
 			"pursuit": start(PURSUIT)
 			"duo": start(DUO)
 			"train": start(TRAIN)
@@ -316,6 +332,7 @@ func _input(event):
 			cursor = 0
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
+			elif screen=="highlight": change(reel.origin)
 			elif screen in ["controls","backup","padhelp"]: change("settings")
 			elif screen=="wardrobe": change("garage")
 			elif screen=="gallery": change("wardrobe")
@@ -393,14 +410,16 @@ func vehicle(c):
 			var v = fmod(age*3+n*.13,1)
 			var x = pos.x+(-1 if n%2 else 1)*(14+6*v)*z
 			box(x,pos.y-(10+v*21)*z,4+v*3,5,Color(YELLOW if c.boost>0 else GREY,1-v))
-	if c.boss and c.phase>0:
+	if c.boss and c.phase>0 and not c.has("rig"):
 		var rig = c.kind-10+5*(c.phase-1)
 		sprite(RIGS,rig,72,48,pos,z*(1+.22*maxf(c.morph,0)))
 	if c.kind==14:
 		for side in [-1,1]:
 			sprite(CARS,7,48,40,pos+Vector2(17*side,-6)*z,z*.66)
 	var tint = Color(2,2,2) if c.hit>0 else Color.WHITE
-	if c.variant>=0:
+	if c.has("rig"):
+		sprite(RIG_ART,c.rig,64,56,pos,z*(1+.13*maxf(c.morph,0)),tint)
+	elif c.variant>=0:
 		if c.variant==3:
 			for side in [-1,1]: box(pos.x+side*11-2,pos.y+9,4,11+sin(age*24)*3,ICE)
 			pos = pos+Vector2(0,3*sin(age*6))
@@ -408,6 +427,8 @@ func vehicle(c):
 		if c.variant==0: box(pos.x-7,pos.y-12*z,14,3,ICE if int(age*10)%2 else PINK)
 		if c.variant==1 and fmod(c.time,3.2)>2.55: label("!",pos.x,pos.y-17,16,YELLOW,true)
 	else: sprite(CARS,c.kind if bad else CIV,48,40,pos,z,tint)
+	if c.get("ghost",false):
+		draw_arc(pos,22*z,0,TAU,18,Color(ICE,.66),2)
 	if bad and not p.lite:
 		var glint = fmod(age*1.2+c.lane*.25,2.5)
 		if glint<1:
@@ -430,7 +451,7 @@ func vehicle(c):
 		label("SAFE",pos.x,pos.y-21*z,9,ICE,true)
 	if c.shield: draw_arc(pos,24*z,0,PI,16,ICE,3)
 	if c.stun>0: label("ZZZ",pos.x,pos.y,12,ICE,true)
-	if c.warn and mode==RUSH: draw_arc(c.pos,15,0,TAU,16,ICE if c.action<.48 else YELLOW,2)
+	if c.warn and mode in [RUSH,ARENA]: draw_arc(c.pos,15,0,TAU,16,ICE if c.action<.48 else YELLOW,2)
 	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
 
 func effects_draw():
@@ -502,7 +523,7 @@ func hud():
 	elif turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
 	elif mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
 	elif quote_time>0: label(quote,154,301,10,ICE)
-	elif mode==RUSH: label("Hit yellow for damage / cyan to cancel",172,301,10,ICE)
+	elif mode in [RUSH,ARENA]: label("Hit yellow for damage / cyan to cancel",172,301,10,ICE)
 	else: label("Red arrow = hostile   /   SAFE = protect",174,301,10,ICE)
 	for i in 8:
 		var x = 8+60*i
@@ -546,8 +567,8 @@ func hud():
 func boss_hud():
 	var c = boss_car
 	box(120,39,400,29,INK)
-	var title = "Phantom" if mode==SECRET else BOSS[c.kind-10]
-	if c.time<1.5: title = "Boss / "+title
+	var title = TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[c.kind-10]
+	if c.time<1.5 and mode!=ARENA: title = "Boss / "+title
 	label(title,128,52,11 if title.length()>20 else 12,YELLOW)
 	var status = boss_warning if c.warn else "Stage %d   %d HP"%[c.phase+1,ceili(c.hp)]
 	label(status,436,52,11,PINK if c.warn else ICE,true)
@@ -604,6 +625,7 @@ func freeway():
 	if street(): patrol_sky()
 	else: sky_traffic()
 	roadside()
+	flyovers()
 	for side in [-1,1]:
 		for i in 3:
 			var y = 106+i*47
@@ -647,6 +669,9 @@ func freeway():
 		var pos = item.pos+Vector2(0,2*sin(item.life*8))
 		draw_arc(pos,15,0,TAU,16,INK,3)
 		sprite(BADGES,index,24,24,pos,1.15)
+	if screen=="highlight":
+		if knockout>0: boss_finish()
+		return
 	reaction_card()
 	var mark = target()
 	if touch and held>=0 and p.assist:
@@ -708,11 +733,14 @@ func boss_intro():
 		for side in [-1,1]:
 			sprite(FIRE,int(clock*13)%4,24,32,at+Vector2(62*side,-28),2.6)
 		draw_line(at+Vector2(-137,49),at+Vector2(128,49),ICE,3)
-	sprite(RIGS,area+5,72,48,at,3)
-	sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+area,48,40,at,3)
+	if mode==ARENA:
+		sprite(RIG_ART,titan,64,56,at,2.7)
+	else:
+		sprite(RIGS,area+5,72,48,at,3)
+		sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+area,48,40,at,3)
 	label("BOSS   /   WAVE %02d"%wave,294,132,13,ICE)
-	label("Phantom" if mode==SECRET else BOSS[area],294,166,20,YELLOW)
-	label("No plates. No mercy." if mode==SECRET else TAGLINES[area],294,193,12,WHITE)
+	label(TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[area],294,166,20,YELLOW)
+	label(TRICKS[titan] if mode==ARENA else "No plates. No mercy." if mode==SECRET else TAGLINES[area],294,193,12,WHITE)
 	draw_set_transform(Vector2.ZERO)
 
 func draw_wrecks():
@@ -721,6 +749,10 @@ func draw_wrecks():
 		if t<0: continue
 		var k = wreck.variant if wreck.variant>=0 else wreck.kind
 		var sheet = RIVALS if wreck.variant>=0 else CARS
+		var custom = wreck.get("rig",-1)>=0
+		if custom:
+			sheet = RIG_ART
+			k = wreck.rig
 		var pos = wreck.pos
 		var scale_fx = (.72+.00215*(pos.y-80))*(1.64 if k>=10 else 1.0)
 		var side = wreck.sign
@@ -731,12 +763,64 @@ func draw_wrecks():
 		var fade = clampf((1.3-t)*2.4,0,1)
 		if t<.64 and not p.lite:
 			draw_set_transform(at,side*PI*hop)
-			sprite(sheet,k,48,40,Vector2.ZERO,scale_fx,Color(.7,.55,.55))
+			sprite(sheet,k,64 if custom else 48,56 if custom else 40,Vector2.ZERO,scale_fx,Color(.7,.55,.55))
 			draw_set_transform(pos+Vector2(-side*91*t,290*t*t-185*t),t*13)
 			sprite(BONNET,k%5,26,18,Vector2.ZERO,scale_fx)
 			draw_set_transform(Vector2.ZERO)
 		else:
 			draw_set_transform(at,PI)
-			sprite(sheet,k,48,40,Vector2.ZERO,scale_fx,Color(.32,.22,.3,fade))
+			sprite(sheet,k,64 if custom else 48,56 if custom else 40,Vector2.ZERO,scale_fx,Color(.32,.22,.3,fade))
 			draw_set_transform(Vector2.ZERO)
 			sprite(FIRE,int(t*15)%4,24,32,at-Vector2(0,16),scale_fx*1.25,Color(1,1,1,fade))
+
+const TRICKS = ["Drops fuel tankers","Devours escorts","Revives wrecks","Swerves and splits"]
+
+func arena_menu():
+	heading("Maximum Carnage")
+	label("Win each duel for +100 coins on the first clear",320,79,12,ICE,true)
+	for i in 4:
+		var x = 15+154*i
+		var locked = i==3 and (p.crowns & 7)!=7
+		box(x,99,147,111,Color("241943"))
+		box(x,99,147,2,YELLOW if p.crowns & (1<<i) else PINK)
+		var at = Vector2(x+73,154+sin(clock*3+i)*2)
+		sprite(RIG_ART,i,64,56,at,1.68,Color.BLACK if locked else WHITE)
+		label("Secret" if locked else TITANS[i],x+73,226,11,WHITE,true)
+		label("Win all three" if locked else TRICKS[i],x+73,244,10,ICE,true)
+		button("titan"+str(i),"Locked" if locked else "Rematch" if p.crowns & (1<<i) else "Fight",x,254,147,34)
+	label("Best %08d"%p.arena_best,95,326,11,YELLOW,true)
+	button("menu","Back",212,304,216,38)
+	label("Hit >> to drop bridges",533,326,10,ICE,true)
+
+func flyovers():
+	for span in spans:
+		var side = span.side
+		var t = 0.0 if span.fall<0 else clampf((age-span.fall)/.45,0,1)
+		var at = span.pos+Vector2(-side*87*t,36*t*t)
+		if not span.landed:
+			draw_set_transform(at,side*t*1.3,Vector2(-side,1))
+			sprite(SPAN,0,112,36,Vector2.ZERO)
+			draw_set_transform(Vector2.ZERO)
+			if span.fall<0:
+				draw_arc(span.pos,19,clock*2,clock*2+4,18,YELLOW,2)
+		else:
+			for j in 6:
+				var chunk = span.pos+Vector2(-side*(j*9-29),16+sin(j*4)*5)
+				draw_set_transform(chunk,j*2.8)
+				draw_texture_rect_region(SPAN,Rect2(-9,-6,18,12),Rect2(j*18,11,18,12))
+			draw_set_transform(Vector2.ZERO)
+			if not p.lite and age-span.fall<1.1:
+				debris(at,age-span.fall-.45,side,1.5)
+
+func play_highlight():
+	var live = reel.snapshot(self,false)
+	var index = int(page_age*reel.RATE*.5)%reel.clip.size()
+	reel.display(self,reel.clip[index])
+	freeway()
+	reel.display(self,live)
+	box(0,0,640,38,INK)
+	label("Instant replay   /   0.5x",20,24,14,YELLOW)
+	label(reel.caption,495,24,13,ICE,true)
+	box(0,289,640,71,INK)
+	box(0,289,640.0*(index+1)/reel.clip.size(),3,PINK)
+	button("leave_clip","Back",210,304,220,39)

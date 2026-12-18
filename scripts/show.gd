@@ -163,12 +163,15 @@ func boss_finish():
 		sprite(BLAST,clampi(int(t*10)-1,0,8),64,64,at+Vector2(48*side,0),2.4)
 		debris(at,t*.85,side,1.55)
 	draw_set_transform(at+Vector2(0,-26*sin(t*PI)),t*t*PI)
-	sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+fallen,48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
+	if mode==ARENA:
+		sprite(RIG_ART,titan,64,56,Vector2.ZERO,2.5-t,Color(1,1-t*.8,1-t*.8))
+	else:
+		sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+fallen,48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
 	draw_set_transform(Vector2.ZERO)
 	if t>.24: sprite(BLAST,mini(8,int((t-.24)*12)),64,64,at,2.6)
 	box(0,38,640,38,INK)
 	box(0,244,640,45,INK)
-	label(("Phantom" if mode==SECRET else BOSS[fallen])+"   /   +3000",320,64,15,ICE,true)
+	label((TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[fallen])+"   /   +3000",320,64,15,ICE,true)
 	ribbon("Counter KO!" if rush_break else FINISH[fallen],320,263,20,YELLOW)
 
 func reaction_card():

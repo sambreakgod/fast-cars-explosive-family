@@ -1,3 +1,10 @@
+# Maximum Carnage checks
+
+- Run tools/web.sh for 37 additional checks in tests/carnage.gd. These cover old backup import, both stages of bridge collapse, replay isolation, attack warnings, four boss victories and medal persistence.
+- Serve build/web on port 3000. Run python tests/carnage.py with Chromium, Playwright and Pillow to enter the arena, drop the left span, pause, watch the replay and return.
+- On hardware, test both flyovers with touch assist and reduced effects. Test co-op replays with two controllers, including a disconnect. Confirm old recordings disappear at the next wave.
+- Play each duel with stock gear. Check the secret unlock after restarting, first-win bonuses, counter windows and rematches. Profile a late Endless chain with highlights enabled.
+
 # Street Wars test checklist
 
 - Run tests/run.sh for the 18 additional patrol checks. These cover simulated controller events, concurrent launches, civilian penalties, barriers, record isolation and RC1 backup migration.

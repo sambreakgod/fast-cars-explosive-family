@@ -1,7 +1,17 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage"]
+const ARENA = 12
+const TITANS = ["The Mothertrucker","Carzilla","The Undertaker","Karen in a Caravan"]
+const RIG_ART = preload("res://art/carnage.png")
+const SPAN = preload("res://art/flyover.png")
+const Reel = preload("res://scripts/highlights.gd")
+var reel = Reel.new()
+var spans = []
+var titan = 0
+var graveyard = []
+
 const PURSUIT = 10
 const DUO = 11
 var patrol = preload("res://scripts/patrol.gd").new()
@@ -214,6 +224,7 @@ func start(index,selected=0):
 		wave = 4+10*(p.daily_day%5)
 	if mode==RUSH: wave = 5
 	if mode==SECRET: wave = 50
+	if mode==ARENA: wave = 5+titan*10
 	if mode==WEEKLY:
 		profile.weekly_reset(int(Time.get_unix_time_from_system()/86400))
 		wave = 6+10*(p.week%5)
@@ -228,6 +239,12 @@ func start(index,selected=0):
 func begin_wave():
 	change("drive")
 	patrol.begin()
+	reel = Reel.new()
+	graveyard.clear()
+	spans.clear()
+	if mode in [0,1,PURSUIT,DUO,ARENA] and (mode!=0 or wave>=4):
+		for side in [-1,1]:
+			spans.append({"side":side,"pos":Vector2(320+side*217,154),"fall":-1.0,"landed":false})
 	area = ((wave-1)/10)%5
 	cars.clear()
 	knockout = 0.0
@@ -284,7 +301,7 @@ func begin_wave():
 		scheduled = 30+area*2
 	elif mode==WEEKLY:
 		scheduled = 32+area*2
-	elif mode in [RUSH,SECRET]:
+	elif mode in [RUSH,SECRET,ARENA]:
 		scheduled = 0
 	else:
 		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
@@ -306,11 +323,11 @@ func begin_wave():
 		lesson = 0
 		lesson_setup()
 		return
-	if mode in [RUSH,SECRET]:
+	if mode in [RUSH,SECRET,ARENA]:
 		next_civ = INF
 		next_walk = INF
 		age = 4.9
-		announce("Phantom" if mode==SECRET else "Boss Rush")
+		announce(TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else "Boss Rush")
 	elif street(): announce("Street Wars / "+MODES[mode])
 	elif mode==WEEKLY: announce(WEEK_TASKS[p.week%3])
 	else: announce("%s  /  Wave %02d" % [AREAS[area],wave])
@@ -370,6 +387,7 @@ func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
 func best_score():
+	if mode==ARENA: return p.arena_best
 	if street(): return p.street_best[mode-PURSUIT]
 	if mode==SECRET: return p.phantom_best
 	if mode==TRAIN: return 0
@@ -380,7 +398,8 @@ func best_score():
 func points(n):
 	score += n
 	if mode==TRAIN: return
-	if street(): p.street_best[mode-PURSUIT] = maxi(score,best_score())
+	if mode==ARENA: p.arena_best = maxi(score,p.arena_best)
+	elif street(): p.street_best[mode-PURSUIT] = maxi(score,best_score())
 	elif mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
 	elif mode==RUSH: p.rush_best = maxi(p.rush_best,score)
 	elif mode==WEEKLY: p.weekly_best = maxi(p.weekly_best,score)
@@ -499,7 +518,14 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 	elif boss:
 		c.speed = 5.6 if kind==12 or kind==14 else 7.3
 		boss_car = c
-		announce("Phantom" if variant==5 else "Boss  /  "+BOSS[kind-10])
+		if mode==ARENA:
+			c.hp = [19,23,16,20][titan]
+			c.maxhp = c.hp
+			c.speed = [6.4,5.1,6.8,6.2][titan]
+			c.rig = titan
+			spawn(0,0,99)
+			spawn(0,5,99)
+		announce(TITANS[titan] if mode==ARENA else "Phantom" if variant==5 else "Boss  /  "+BOSS[kind-10])
 		say(2,1)
 		if mode==RUSH:
 			c.action = 2.6
@@ -620,7 +646,7 @@ func traffic(dt):
 				penalty(30 if c.boss else 10 if c.kind in [2,6,9] else 5,c.pos)
 				if hp<=0: return
 
-const ATTACKS = ["Nitro swerve","Racer swarm","Steel shield","Family convoy","Hyper rush","Drone drop","Shield surge","Double shift","Drift wave","Ram charge","Hot rod rush","Slingshot","Air raid","Roadblock","Twin rods","Grid reboot"]
+const ATTACKS = ["Nitro swerve","Racer swarm","Steel shield","Family convoy","Hyper rush","Drone drop","Shield surge","Double shift","Drift wave","Ram charge","Hot rod rush","Slingshot","Air raid","Roadblock","Twin rods","Grid reboot","Jackknife","Scrap magnet","Raise wrecks","Trailer swing"]
 
 func boss_move(c,dt):
 	# Lock each attack when the warning starts. Damage cannot change a telegraphed move.
@@ -640,6 +666,7 @@ func boss_move(c,dt):
 		if phase==2 and c.turns>0:
 			c.attack = 11+c.kind-10
 		if c.variant==5: c.attack = [12,11,14,15][c.turns%4]
+		if mode==ARENA: c.attack = 16+titan
 		boss_warning = ATTACKS[c.attack]+"!"
 		sound.fx(14)
 	if c.action>0: return
@@ -648,6 +675,30 @@ func boss_move(c,dt):
 	boss_warning = ""
 	c.action = 5.2-phase*.7
 	match c.attack:
+		16:
+			c.goal = 5 if c.lane<2.5 else 0
+			c.boost = 1.3
+			spawn(2,roundi(c.lane),91,4)
+		17:
+			var absorbed = 0
+			for car in cars.duplicate():
+				if car!=c and hostile(car) and absorbed<2:
+					cars.erase(car)
+					burst(car.pos,25)
+					absorbed+=1
+			c.hp = minf(c.hp+absorbed*2,c.maxhp)
+			if absorbed: pop(c.pos,"Repair +%d"%(absorbed*2))
+			for lane in [1,4]: spawn(0,lane)
+		18:
+			for lane in [0,5]:
+				var risen = spawn(graveyard.pop_back() if not graveyard.is_empty() else 3,lane)
+				risen.ghost = true
+				risen.boost = .7
+		19:
+			c.goal = [0,1,2].pick_random() if c.lane>2.5 else [3,4,5].pick_random()
+			c.return_lane = c.lane
+			c.boost = 1.55
+			spawn(3,5-roundi(c.goal),98,3)
 		11:
 			c.goal = 5.0 if c.lane<2.5 else 0.0
 			c.boost = 1.9
@@ -809,6 +860,11 @@ func impact(pos,id,rescue=true):
 	explode(pos,id,rescue)
 	if hp<=0: return
 	if id not in [5,7]:
+		for span in spans:
+			if span.fall<0 and span.pos.distance_to(pos)<=size:
+				span.fall = age
+				burst(span.pos,23)
+				points(100)
 		for signpost in signs:
 			if not signpost.broken and signpost.pos.distance_to(pos)<=size:
 				signpost.broken = true
@@ -830,12 +886,22 @@ func impact(pos,id,rescue=true):
 	else:
 		pop(pos+Vector2(0,22),"Bullseye +50")
 
-func explode(pos,id,rescue=true):
+func collapse():
+	for span in spans:
+		if span.fall<0 or span.landed or age-span.fall<.45: continue
+		span.landed = true
+		var at = span.pos+Vector2(-span.side*87,36)
+		explode(at,2,false,true)
+		if hp<=0: return
+		pop(at,"Flyover!")
+		reel.mark(self,2,"Flyover collapse")
+
+func explode(pos,id,rescue=true,bridge=false):
 	var todo = [[pos,false]]
 	var kills = 0
 	var chain = 0
 	var secondary = 0
-	var size = radius(id)
+	var size = 78 if bridge else radius(id)
 	var damage = (3.0 if id in [2,3] else 1.0)+.32*level(0)
 	burst(pos,minf(size,104),id if rescue else -1)
 	while todo.size()>0:
@@ -848,7 +914,7 @@ func explode(pos,id,rescue=true):
 			var dist = center.distance_to(c.pos)
 			if dist>size+(14 if c.boss else 0): continue
 			if not hostile(c):
-				if id==7 or chain>0 or c.kind==5: continue
+				if bridge or id==7 or chain>0 or c.kind==5: continue
 				hurt = true
 				if mode==0 and not replay: p.clean = false
 				cars.erase(c)
@@ -866,7 +932,7 @@ func explode(pos,id,rescue=true):
 				continue
 			if id==7 and c.boss: continue
 			var dealt = 100 if id==7 else damage
-			if c.boss and mode==RUSH and chain==0 and c.warn and dist<16:
+			if c.boss and mode in [RUSH,ARENA] and chain==0 and c.warn and dist<16:
 				dealt+=2
 				pop(c.pos-Vector2(0,20),"Counter!")
 				if c.hp<=dealt: rush_break = true
@@ -900,7 +966,8 @@ func explode(pos,id,rescue=true):
 				reaction = .8
 				pop(Vector2(320,110),"Streak! +25 coins")
 			p.kills+=1
-			if c.variant<0 and not (p.cars & (1<<c.kind)):
+			if mode==ARENA and not c.boss and graveyard.size()<12: graveyard.append(c.kind)
+			if not c.has("rig") and c.variant<0 and not (p.cars & (1<<c.kind)):
 				p.cars |= 1<<c.kind
 				if c.boss:
 					notify_unlock("Boss artwork")
@@ -925,7 +992,7 @@ func explode(pos,id,rescue=true):
 			var delay = minf(.25,chain*.045)
 			burst(c.pos,81 if c.boss else 67 if c.variant==4 else 35,-1,delay)
 			if wrecks.size()<(3 if p.lite else 9):
-				wrecks.append({"variant":c.variant,"kind":c.kind,"pos":c.pos,"life":-delay,"sign":1 if int(c.lane)%2 else -1})
+				wrecks.append({"rig":c.get("rig",-1),"variant":c.variant,"kind":c.kind,"pos":c.pos,"life":-delay,"sign":1 if int(c.lane)%2 else -1})
 			pop(c.pos,"+%d"%value)
 			todo.append([c.pos,c.variant==4])
 			if combo in [3,6,10,20]:
@@ -940,6 +1007,8 @@ func explode(pos,id,rescue=true):
 				add_drop(c.pos,item)
 		chain+=1
 
+	if kills>0:
+		reel.mark(self,100 if knockout>0 else kills,"Boss knockout" if knockout>0 else "%d car pileup"%kills if kills>1 else "Wreck of the wave")
 	if kills>0 and not p.lite and mode!=TRAIN and knockout<=0 and remaining==0 and not boss_pending and combo>=3 and not cars.any(func(car):return car.kind<CIV):
 		slow_finish = .72
 		last_hit = pos
@@ -964,6 +1033,12 @@ func finish_wave():
 			p.weekly_won = true
 			profile.earn(150)
 			notify_unlock("Weekly +150 coins")
+	if mode==ARENA:
+		victory = true
+		if not (p.crowns & (1<<titan)):
+			profile.earn(100)
+			p.crowns |= 1<<titan
+			notify_unlock("Karen unlocked!" if p.crowns==7 else "First win / +100")
 	if mode==SECRET:
 		victory = true
 		if not p.phantom:
@@ -1021,6 +1096,7 @@ func _process(dt):
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
+	if mode!=TRAIN and intro<=0: reel.tick(self,dt)
 	if slow_finish>0:
 		slow_finish = maxf(0,slow_finish-dt)
 		dt*=.34
@@ -1066,6 +1142,8 @@ func _process(dt):
 	update_extras(dt)
 	if street(): patrol.tick(self,dt)
 	traffic(dt)
+	if screen!="drive": return
+	collapse()
 	if screen!="drive": return
 	if held>=0: fire()
 	projectiles(dt)
