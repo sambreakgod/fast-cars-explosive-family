@@ -4,7 +4,23 @@ A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched to
 
 ![Title illustration](art/title.png)
 
-## Beta 5 · Arcade Overhaul
+## Beta 6 · Family Business
+
+Select **Learn to play** for a three-step practice session. Hit the marked rival, switch to Fat Freddie to take out a pair, then activate Family First. Practice does not affect scores, coins or story progress. The first three story waves have lighter traffic.
+
+Open **Challenges → Boss Rush / Missions / More** for the following options.
+
+- **Boss Rush** pits you against all five bosses in sequence. Defence carries over with the usual between-wave repairs. Hit within the yellow warning ring for two extra damage. The ring turns cyan in the last 0.48 seconds, when a direct hit can also cancel the attack. A counter knockout triggers a special finish. Win all five for 100 extra coins.
+- **Weekly** uses stock gear and a rotating city, enemy roster and objective. Clear the wave and meet the goal for 150 extra coins once each week. Your weekly record and reward reset on Monday at midnight UTC.
+- **Missions** pays 75 coins per completed objective. Select Claim to collect each reward once.
+- **Ammo guide** animates all eight delivery types. Tap a portrait to preview the shot.
+- **Collection** shows 15 original side-view designs. Destroy each of the ten regular rivals and five bosses to reveal them. Boss prints include a skyline and battle rig. The collection is also accessible from the Garage. Unlock the Ghost suit and collect all five boss prints for the Viper suit.
+
+Existing saves retain progress, purchases and audio preferences. The collection and precision mission start tracking new hits with this release. Lifetime kills count toward the first mission.
+
+Use **Settings → Touch + FX** to increase touch target sizes, change drag speed or disable dynamic lighting. Reduced effects also disables the helicopter and searchlight. Character voices remain optional and use offline speech synthesis.
+
+## Arcade scoring
 
 **Go for a bullseye.** Land Baby Boom, The Twins, NOS Baby or Bouncing Barry within 10 pixels of an unshielded target for 50 extra points. A precision kill with a civilian just outside the blast (within 12 pixels of the edge) earns another 150 points. Hitting a civilian with the same blast cancels both bonuses. Each bonus applies once per impact, independent of chain multipliers.
 

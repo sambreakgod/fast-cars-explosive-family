@@ -167,7 +167,7 @@ func boss_finish():
 	box(0,38,640,38,INK)
 	box(0,244,640,45,INK)
 	label(BOSS[fallen]+"   /   +3000",320,64,15,ICE,true)
-	ribbon(FINISH[fallen],320,263,20,YELLOW)
+	ribbon("Counter KO!" if rush_break else FINISH[fallen],320,263,20,YELLOW)
 
 func reaction_card():
 	if reaction==0 or p.lite: return

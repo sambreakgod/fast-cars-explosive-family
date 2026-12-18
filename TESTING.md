@@ -5,7 +5,7 @@ Run from the project root after importing in Godot. The test runner uses an isol
 ## Automated coverage
 
 - [x] Run tools/web.sh using Godot 4.7.2. Check import, script parsing, test exit status, non-empty export files and disabled threading.
-- [x] Run tests/run.sh. Expect 192 base checks, 49 Beta 3 checks, 29 Beta 4 checks and 29 Beta 5 checks, a save reload check in a second Godot process and a separate five-wave playthrough.
+- [x] Run tests/run.sh. Expect 192 base checks, 49 Beta 3 checks, 29 Beta 4 checks, 29 Beta 5 checks and 45 Beta 6 checks, a save reload check in a second Godot process and a separate five-wave playthrough.
 - [x] Verify legacy star migration, locked wave handling, replay and retry, best ratings, outfits, unlock notices, pickups, reduced effects, timed boss intros and attack changes across all five bosses.
 - [x] Verify cooldown, indicated landing position, touch drag and release, split shots, delayed sticking, sonic stun, bounce, stock consumption and nuclear civilian immunity.
 - [x] Verify exact chain score and combo tiers, civilian and pedestrian penalties, ordinary, heavy and boss escapes, defeat, restart, pause and Family First.
@@ -21,6 +21,9 @@ Run from the project root after importing in Godot. The test runner uses an isol
 - [x] Run `python tests/offline.py` after the web build. The test serves a nested path, waits for service worker activation, stops the HTTP server, disables network access and reloads the game in Chromium.
 
 - [x] Verify safe and unsafe precision shots, breakable signs, streak resets and rewards, simultaneous drag and aim, phase-three telegraphs, all five special attacks, and frozen traffic and firing during boss finishes.
+
+- [x] Check tutorial isolation, five consecutive bosses, early counters and late cancellations, mission claim limits, weekly rollover, garage navigation and the seventh outfit in tests/beta6.gd.
+- Run `python tests/club.py` against the exported game on port 3000. Touch through the tutorial, settings and challenges and inspect the captured gallery, guide and Boss Rush screens in build/checks.
 
 ## Audio checks
 

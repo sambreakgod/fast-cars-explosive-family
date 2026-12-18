@@ -34,3 +34,7 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/beta5.gd 2>&1 | tee "$XDG_DATA_HOME/beta5.log"
 grep -q 'BETA 5: .* 0 failures' "$XDG_DATA_HOME/beta5.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/beta5.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/beta6.gd 2>&1 | tee "$XDG_DATA_HOME/beta6.log"
+grep -q 'BETA 6: .* 0 failures' "$XDG_DATA_HOME/beta6.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/beta6.log" || exit 1

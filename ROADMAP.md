@@ -20,7 +20,11 @@ Six animated comic sequences frame the campaign. The five routes have distinct l
 
 The new scoring challenges reward precision, civilian safety and sustained streaks. Each boss has a final attack and a short finish. Animated delivery poses, character reactions, glass, bouncing wheels, fire, breakable roadside signs and fireworks add visual feedback. The mobile controls support independent dragging and aiming. The release retains the separate audio mixer and stereo soundtrack.
 
-## Next playtest
+## Beta 6 · Family Business
+
+The practice range, weapon guide, weekly objectives, mission rewards, collectible vehicle art, Boss Rush counterattacks, touch preferences and lighting controls are available in the browser build. Audio includes revised arrangements and new synthesized lines.
+
+## Version 1.0 playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
 2. Evaluate the timing of boss finishes and add a comic replay gallery for completed chapters.
