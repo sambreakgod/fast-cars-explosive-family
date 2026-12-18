@@ -4,9 +4,25 @@ A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-200
 
 ![Title illustration](art/title.png)
 
+## Family Forever · 1.4
+
+Choose **Story** to play the original five cities or **World Tour** for a separate 30-wave campaign. Both share upgrades, coins and cosmetics. World Tour is available from the start. Each city has ten waves and two boss encounters.
+
+| City | Weather | Boss |
+| --- | --- | --- |
+| Miami Vice Grip | Flash floods make rivals weave | Hydro Planer |
+| Dubai or Die | Sandstorms push rivals to the right | The Gold Standard |
+| Motor Hell | Heat surges trigger bursts of speed | Infernal Combustion |
+
+Watch the weather countdown above the ammo bar. Every wave brings two cyan armoured vans at nine seconds. One hit breaks the armour. A second costs city defence. Escort both vans in a single wave to collect that city's badge. At 23 seconds a captain ambushes the convoy route with two flankers. Destroy the captain for a 750-point bonus.
+
+Clear the tour to see its ending. Earn one convoy badge in each city and clear wave 30 for the alternate ending. Let the final scene play through for the post-credits gag. **Arcade → Story theatre** replays unlocked scenes from either campaign without changing your checkpoint.
+
+**Arcade** also contains Endless, Survival, Street Wars, Maximum Carnage, Challenges, Learn to play, High scores, Credits and Baby Lab. The title screen keeps Story, Map, World Tour, Arcade, Garage and Settings within one tap.
+
 ## Babygeddon · 1.3
 
-Open **Baby Lab** on the title screen. Choose a portrait and select **Equip** to replace that slot, or **Restore** to switch back. The cyan square marks equipped babies. Slots 1 and 8 stay fixed. Practice, Daily and Weekly always use the original kit. Previously saved profiles start with the original kit.
+Open **Arcade → Baby Lab**. Choose a portrait and select **Equip** to replace that slot, or **Restore** to switch back. The cyan square marks equipped babies. Slots 1 and 8 stay fixed. Practice, Daily and Weekly always use the original kit. Previously saved profiles start with the original kit.
 
 | Slot | New baby | Effect |
 | --- | --- | --- |
@@ -23,11 +39,11 @@ Each upgrade adds eight pixels of reach. Disco and ice upgrades extend the effec
 
 **Survival** starts one continuous run with a single city defence meter. No repairs or wave breaks. A random perk and extra ammunition arrive every minute. Bosses arrive every three minutes. Repair crates become turbo boosts. Pause stops the run timer. Best time and score persist, but the current run ends when you quit. Survive one minute for the first three Midnight costumes and three minutes for the other three. Select the suit button in Baby Lab to switch each one.
 
-**High Scores → Career** shows records and three new medals. Wreck five enemies in one blast for Pileup Pro. Fire all six new weapons outside the range to earn Full House and the Mint outfit. Ten boss wins unlock Boss Breaker and Ember. Cycle unlocked looks with the Career suit button. Boss wins, largest pileup and lab launches start tracking in 1.3. Existing lifetime kills, coins earned and bullseyes carry over.
+**Arcade → High Scores → Career** shows records and three new medals. Wreck five enemies in one blast for Pileup Pro. Fire all six new weapons outside the range to earn Full House and the Mint outfit. Ten boss wins unlock Boss Breaker and Ember. Cycle unlocked looks with the Career suit button. Boss wins, largest pileup and lab launches start tracking in 1.3. Existing lifetime kills, coins earned and bullseyes carry over.
 
 ## Maximum Carnage · 1.2
 
-Choose **Maximum Carnage** on the title screen. Each duel starts with full health. Clear the boss and any surviving escorts to earn the first-win bonus of 100 coins. The three initial wins reveal Karen in a Caravan. Wins and the best duel score are saved separately from Story.
+Choose **Arcade → Maximum Carnage**. Each duel starts with full health. Clear the boss and any surviving escorts to earn the first-win bonus of 100 coins. The three initial wins reveal Karen in a Caravan. Wins and the best duel score are saved separately from Story.
 
 | Rival | Counterplay |
 | --- | --- |
@@ -44,7 +60,7 @@ Hit the yellow counter ring for extra damage. When it turns cyan, a direct hit c
 
 ## Street Wars · 1.1
 
-Select **Street Wars 1–2P** on the title screen. Both modes run endless waves with a boss every fifth wave. A yellow **Wanted** tag marks a two-hit racer worth 500 extra points. A police warning precedes each striped roadblock. The barrier stops one ordinary hostile for 2.2 seconds. Bosses and civilians pass through.
+Select **Arcade → Street Wars 1–2P**. Both modes run endless waves with a boss every fifth wave. A yellow **Wanted** tag marks a two-hit racer worth 500 extra points. A police warning precedes each striped roadblock. The barrier stops one ordinary hostile for 2.2 seconds. Bosses and civilians pass through.
 
 - **Solo pursuit** uses the regular controls, including touch. The helicopter follows wanted cars.
 - **Local co-op** adds traffic. P1 controls Tin and the special ammo. P2 pilots the helicopter by moving the cyan reticle and fires unlimited standard deliveries on a separate cooldown. Both players share points, city health, combos, Family First and civilian penalties.
@@ -80,12 +96,13 @@ Extract the Windows x64 ZIP and keep FastCars.exe beside FastCars.pck. The execu
 To rebuild on Linux, install the standard Godot 4.7.2 export templates, a JDK, Android SDK platform and build tools, OpenSSL and zip/unzip. Configure the SDK and Java paths in Godot, set ANDROID_HOME and run tools/web.sh followed by tools/native.sh. Keep the test key under the local data directory private. Use separate production signing for any public release.
 
 Run tools/reel.sh with a display and FFmpeg to create build/FastCars-Press.zip. It includes the cover, eight screenshots and a 24-second trailer rendered from scripted scenes with a music overlay.
+Run tools/tour_reel.sh with the same prerequisites to render build/WorldTour.mp4, a 12-second preview of staged gameplay with track11.ogg.
 
 ## Family Business
 
-Select **Learn to play** for a three-step practice session. Hit the marked rival, switch to Fat Freddie to take out a pair, then activate Family First. Practice does not affect scores, coins or story progress. The first three story waves have lighter traffic.
+Select **Arcade → Learn to play** for a three-step practice session. Hit the marked rival, switch to Fat Freddie to take out a pair, then activate Family First. Practice does not affect scores, coins or story progress. The first three story waves have lighter traffic.
 
-Open **Challenges → Boss Rush / Missions / More** for the following options.
+Open **Arcade → Challenges → Boss Rush / Missions / More** for the following options.
 
 - **Boss Rush** pits you against all five bosses in sequence. Defence carries over with the usual between-wave repairs. Hit within the yellow warning ring for two extra damage. The ring turns cyan in the last 0.48 seconds, when a direct hit can also cancel the attack. A counter knockout triggers a special finish. Win all five for 100 extra coins.
 - **Weekly** uses stock gear and a rotating city, enemy roster and objective. Clear the wave and meet the goal for 150 extra coins once each week. Your weekly record and reward reset on Monday at midnight UTC.
@@ -112,13 +129,13 @@ On touchscreens, hold Tin with one finger while aiming with another. A cyan line
 Start **Play** at wave one for the opening comic. Follow the story through four city transitions and the ending. Panels advance automatically. Choose Continue to move ahead or Skip to jump straight into action. The city map lets you replay unlocked waves directly.
 
 - Choose **Cruise**, **Arcade** or **Overdrive** in Settings. This changes traffic density and speed. Campaign progress and mode records are shared across difficulties.
-- Open **Challenges → Daily** for a single wave with stock equipment and a daily enemy roster. The city rotates at midnight UTC. Enemy movements and drops can vary. Clear the wave for bronze, meet one optional objective for silver, or protect every civilian and stop every escape for gold. Gold unlocks a permanent prism trail. Records are local.
+- Open **Arcade → Challenges → Daily** for a single wave with stock equipment and a daily enemy roster. The city rotates at midnight UTC. Enemy movements and drops can vary. Clear the wave for bronze, meet one optional objective for silver, or protect every civilian and stop every escape for gold. Gold unlocks a permanent prism trail. Records are local.
 - Watch for police interceptors steering toward Tin, charging monster trucks, shielded lorries and weaving flying cars. The pink civilian warning predicts danger at first impact. Check the road again before a delayed detonation or bounce.
 - Find a sixth suit by clearing wave 40 and collecting 100 story stars. Reduced effects turns off the Family First portrait flash and lightning.
 
 ## City map and rewards
 
-**City map** shows the five stops and ten waves in each. Select a city to preview it, then select an unlocked wave. Play continues the current story checkpoint. Replaying an earlier wave can raise its star rating and earn coins without moving that checkpoint. A clear earns one star, protecting civilians earns another and preventing all escapes earns the third. Older saves get one star per recorded clear.
+**City map** shows the five stops and ten waves in each. Select a city to preview it, then select an unlocked wave. Story continues the current story checkpoint. Replaying an earlier wave can raise its star rating and earn coins without moving that checkpoint. A clear earns one star, protecting civilians earns another and preventing all escapes earns the third. Older saves get one star per recorded clear.
 
 Boss introductions pause traffic briefly. As bosses take damage they transform, changing their attacks. Their warnings stay fixed until each move finishes. Aim above a shielded car to hit it from behind.
 

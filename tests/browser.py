@@ -33,8 +33,9 @@ with sync_playwright() as api:
         gold = (255,219,54)
         color(capture("title"),80,130,gold)
         if not mobile:
-            for n, name in [(1,"map"),(3,"challenges"),(4,"garage"),(5,"scores"),(6,"settings"),(7,"credits")]:
-                tap(130,128+n*28)
+            for x,y,name,sub in [(218,133,"map",0),(136,216,"challenges",183),(135,255,"garage",0),(136,216,"scores",228),(134,296,"settings",0),(136,216,"credits",228)]:
+                tap(x,y)
+                if sub: tap(450 if name=="credits" else 132,sub)
                 capture(name)
                 page.keyboard.press("Escape")
                 page.wait_for_timeout(250)
@@ -45,7 +46,7 @@ with sync_playwright() as api:
             page.evaluate("document.exitFullscreen()")
             page.wait_for_timeout(700)
             tap(320,306)
-            tap(130,156)
+            tap(215,133)
             tap(196,66)
             color(capture("locked"),196,87,(255,50,123))
             tap(72,94)
@@ -91,7 +92,8 @@ with sync_playwright() as api:
             page.keyboard.press("Escape")
             page.wait_for_timeout(300)
             tap(320,265)
-            tap(130,212)
+            tap(130,215)
+            tap(165,185)
             tap(320,245)
             color(capture("daily"),606,16,gold)
         page.close()

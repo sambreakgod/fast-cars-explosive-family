@@ -1,7 +1,44 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range","World Tour"]
+const TOUR = 15
+const DESTINATIONS = ["Miami Vice Grip","Dubai or Die","Motor Hell"]
+const KINGS = ["Hydro Planer","The Gold Standard","Infernal Combustion"]
+const FORECAST = ["Flash flood","Sandstorm","Lava surge"]
+const PANORAMA = preload("res://art/tour.png")
+const TURNPIKE = preload("res://art/tour_road.png")
+const IMPORTS = preload("res://art/tour_cars.png")
+var cinema = false
+var cinema_page = 0
+var escort_sent = false
+var rescued = 0
+var ambush = false
+
+func tour_city():
+	return clampi((wave-1)/10,0,2)
+
+func storm():
+	return mode==TOUR and fmod(age,16.0)>=10
+
+func tour_events():
+	if not escort_sent and age>=9:
+		escort_sent = true
+		for lane in [1,4]:
+			var van = spawn(CIV,lane)
+			van.armor = 1
+			van.speed = 19
+		announce("Convoy / Protect both vans")
+	if not ambush and age>=23:
+		ambush = true
+		var leader = spawn(2,2,88,1)
+		leader.captain = true
+		leader.hp = 5
+		leader.maxhp = 5
+		for lane in [0,5]: spawn([3,4,7][tour_city()],lane)
+		announce("Ambush / Break the captain!")
+		sound.fx(16)
+
 const SURVIVAL = 13
 const RANGE_MODE = 14
 const Powers = preload("res://scripts/powers.gd")
@@ -221,7 +258,8 @@ func change(page):
 	profile.save()
 	queue_redraw()
 
-func comic(index):
+func comic(index,view_only=false):
+	cinema = view_only
 	chapter = index
 	panel = 0
 	change("comic")
@@ -245,7 +283,9 @@ func notify_unlock(title):
 	if notices.size()==1: notice_time = 2.3
 
 func start(index,selected=0):
-	if selected<0 or selected>mini(50,p.best): return
+	if index==TOUR:
+		if selected<0 or selected>mini(30,p.route): return
+	elif selected<0 or selected>mini(50,p.best): return
 	replay = index==0 and selected>0 and selected!=p.wave
 	restore_player()
 	mode = index
@@ -257,6 +297,7 @@ func start(index,selected=0):
 		p = profile.data
 	powers.reset()
 	wave = (selected if selected else p.wave) if mode==0 else 1
+	if mode==TOUR: wave = selected if selected else p.tour
 	if mode==DAILY:
 		refresh_daily()
 		roster.seed = hash("Family"+str(p.daily_day))
@@ -282,10 +323,13 @@ func begin_wave():
 	reel = Reel.new()
 	graveyard.clear()
 	spans.clear()
-	if mode in [0,1,PURSUIT,DUO,ARENA] and (mode!=0 or wave>=4):
+	escort_sent = false
+	rescued = 0
+	ambush = false
+	if mode in [0,1,PURSUIT,DUO,ARENA,TOUR] and (mode!=0 or wave>=4):
 		for side in [-1,1]:
 			spans.append({"side":side,"pos":Vector2(320+side*217,154),"fall":-1.0,"landed":false})
-	area = ((wave-1)/10)%5
+	area = [1,2,4][tour_city()] if mode==TOUR else ((wave-1)/10)%5
 	cars.clear()
 	knockout = 0.0
 	slow_finish = 0.0
@@ -345,6 +389,7 @@ func begin_wave():
 		scheduled = 0
 	else:
 		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
+	if mode==TOUR: scheduled = maxi(12,scheduled-5)
 	if mode==0 and wave<=3: scheduled-=4-wave
 	if street(): scheduled+=14 if mode==DUO else 4
 	remaining = scheduled
@@ -379,6 +424,7 @@ func begin_wave():
 		next_walk = INF
 		age = 4.9
 		announce(TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else "Boss Rush")
+	elif mode==TOUR: announce(DESTINATIONS[tour_city()]+" / %02d"%wave)
 	elif street(): announce("Street Wars / "+MODES[mode])
 	elif mode==WEEKLY: announce(WEEK_TASKS[p.week%3])
 	else: announce("%s  /  Wave %02d" % [AREAS[area],wave])
@@ -438,6 +484,7 @@ func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
 func best_score():
+	if mode==TOUR: return p.tour_score
 	if mode==SURVIVAL: return p.survival_best
 	if mode==RANGE_MODE: return 0
 	if mode==ARENA: return p.arena_best
@@ -451,7 +498,8 @@ func best_score():
 func points(n):
 	score += n
 	if mode in [TRAIN,RANGE_MODE]: return
-	if mode==SURVIVAL: p.survival_best = maxi(score,p.survival_best)
+	if mode==TOUR: p.tour_score = maxi(p.tour_score,score)
+	elif mode==SURVIVAL: p.survival_best = maxi(score,p.survival_best)
 	elif mode==ARENA: p.arena_best = maxi(score,p.arena_best)
 	elif street(): p.street_best[mode-PURSUIT] = maxi(score,best_score())
 	elif mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
@@ -586,8 +634,11 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 			c.rig = titan
 			spawn(0,0,99)
 			spawn(0,5,99)
-		announce(TITANS[titan] if mode==ARENA else "Phantom" if variant==5 else "Boss  /  "+BOSS[kind-10])
-		say(2,1)
+		if mode==TOUR:
+			quote = KINGS[tour_city()]+" > "+["I brake for no buoy.","I run on liquid assets.","Try my heated seats."][tour_city()]
+			quote_time = 3.5
+		announce(KINGS[tour_city()] if mode==TOUR else TITANS[titan] if mode==ARENA else "Phantom" if variant==5 else "Boss  /  "+BOSS[kind-10])
+		if mode!=TOUR: say(2,1)
 		if mode==RUSH:
 			c.action = 2.6
 			quote = BOSS[area]+" > "+["Catch me!","Meet my crew.","Steel beats nappies.","Family convoy!","I own this road."][area]
@@ -623,7 +674,7 @@ func traffic(dt):
 			var offset = p.daily_day if mode==DAILY else wave
 			variant = (offset+order/7)%unlocked
 			kind = [0,2,2,0][variant]
-		if mode in [0,1,PURSUIT,DUO] and wave>=4 and order==9 and wave%3==1:
+		if mode in [0,1,PURSUIT,DUO,TOUR] and wave>=4 and order==9 and wave%3==1:
 			variant = 4
 			kind = 2
 		var wanted = street() and age>=patrol.next_chase
@@ -692,6 +743,11 @@ func traffic(dt):
 		if c.kind==6 and c.time>=3 and c.phase==0:
 			c.phase = 1
 			spawn(0,(int(c.lane)+1)%6,c.y-12)
+		if storm() and hostile(c) and not c.boss:
+			match tour_city():
+				0: c.goal = clampf(c.goal+sin(age*2+c.lane)*dt*1.6,0,5)
+				1: c.goal = minf(5,c.goal+dt*.82)
+				2: c.boost = maxf(c.boost,.12) if fmod(age,2)<.42 else c.boost
 		if c.boss:
 			boss_move(c,dt)
 		c.lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
@@ -699,6 +755,10 @@ func traffic(dt):
 		c.pos = Vector2(lane_x(c.lane,c.y),c.y)
 		if street(): patrol.intercept(self,c)
 		if c.y>=277:
+			if c.has("armor"):
+				rescued+=1
+				points(250)
+				pop(c.pos,"+250 Safe")
 			if mode==RANGE_MODE:
 				cars.erase(c)
 				continue
@@ -988,6 +1048,10 @@ func explode(pos,id,rescue=true,bridge=false):
 			if dist>size+(14 if c.boss else 0): continue
 			if not hostile(c):
 				if bridge or id==7 or chain>0 or c.kind==5: continue
+				if c.get("armor",0)>0:
+					c.armor = 0
+					pop(c.pos,"Armour lost")
+					continue
 				hurt = true
 				if mode==0 and not replay: p.clean = false
 				cars.erase(c)
@@ -1026,6 +1090,9 @@ func explode(pos,id,rescue=true,bridge=false):
 			c.hit = .13
 			if c.hp>0: continue
 			cars.erase(c)
+			if c.get("captain",false):
+				points(750)
+				pop(c.pos,"Captain +750")
 			if c.get("wanted",false):
 				patrol.count+=1
 				points(500)
@@ -1134,6 +1201,19 @@ func finish_wave():
 		if rating==3 and not p.daily_gold:
 			p.daily_gold = true
 			notify_unlock("Prism trail")
+	if mode==TOUR:
+		p.route = maxi(p.route,wave+1)
+		if wave==30: p.tour = 1
+		elif wave>=p.tour: p.tour = wave+1
+		if rescued==2 and not (p.rescues & (1<<tour_city())):
+			p.rescues |= 1<<tour_city()
+			notify_unlock("Convoy badge")
+		if wave%10==0: hp = max_hp()
+		if wave==30:
+			var golden = p.rescues==7
+			p.endings |= 3 if golden else 1
+			comic(10 if golden else 9)
+			return
 	if mode==0:
 		var before = profile.suit_count()
 		p.stars[wave-1] = maxi(rating,p.stars[wave-1])
@@ -1172,7 +1252,9 @@ func _process(dt):
 	var paused = screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
 	var track = 7 if frenzy>0 else 6 if (boss_car!=null if mode==SURVIVAL else wave%5==0) else 8 if street() else area+1
-	sound.music(track if racing else 0,dt,screen=="pause")
+	if mode==TOUR and frenzy<=0 and wave%5!=0: track = 9+tour_city()
+	if screen=="comic": track = 9+mini(chapter-6,2) if chapter>=6 else mini(chapter+1,5)
+	sound.music(track if racing or screen=="comic" else 0,dt,screen=="pause")
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
@@ -1220,6 +1302,7 @@ func _process(dt):
 	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
 	last_tin = tin
 	update_extras(dt)
+	if mode==TOUR: tour_events()
 	if mode==SURVIVAL: powers.survival(self)
 	if mode==RANGE_MODE and age>=powers.incoming:
 		powers.incoming = age+3.7

@@ -4,7 +4,8 @@ const CAST = preload("res://art/cast.png")
 const LANDMARKS = preload("res://art/landmarks.png")
 const RIVALS = preload("res://art/rivals.png")
 const SPEAKERS = ["Tin Petrol","Michelle Nitro","NOS-2000","Baby Boom"]
-const ISSUES = ["The last rental","London calling","Midnight express","Double or nothing","Inside the machine","The long ride home"]
+const ISSUES = ["The last rental","London calling","Midnight express","Double or nothing","Inside the machine","The long ride home",
+	"Surf and turf","Gold rush","Hot pursuit","Parking ticket","Family forever","After credits"]
 const PANELS = [
 	[[2,"I watched 9,000 racing movies.","Cars are the superior lifeform."],
 	[0,"Michelle! The freeway's alive.","And it's coming for the city!"],
@@ -25,7 +26,26 @@ const PANELS = [
 	[[2,"System reboot. New directive required."],
 	[3,"Play my favourite movie!"],
 	[1,"He picked a three-hour lullaby.","Every engine on Earth just fell asleep."],
-	[0,"We saved the world, kids.","Now who's awake enough to drive?"]]
+	[0,"We saved the world, kids.","Now who's awake enough to drive?"]],
+	[[1,"Tin. The ocean just overtook us."],
+	[2,"Miami is now a drive-through car wash.","Wax is compulsory."],
+	[0,"Keep those two vans dry.","They're carrying our holiday luggage."]],
+	[[0,"Dubai. Even the speed bumps are gold."],
+	[1,"The sandstorm pushes cars right.","Watch the outside lane."],
+	[2,"I bought the fast lane.","And all the other lanes."]],
+	[[2,"Welcome to Motor Hell.","All roads lead to a service charge."],
+	[3,"The road is lava! I love this game!"],
+	[1,"Watch for the heat surge.","It gives every engine a kick."]],
+	[[0,"We beat the machine. Again."],
+	[1,"So where are our suitcases?"],
+	[3,"Save both vans in every city.","I left my cape in one."]],
+	[[1,"Six vans. Six suitcases.","One perfectly ordinary family."],
+	[0,"Next year we take the train."],
+	[3,"BreakGod Studios presents...","One very long nap."]],
+	[[2,"Reboot complete. New obsession."],
+	[0,"Please don't say trains."],
+	[2,"All aboard."]]
+
 ]
 
 func advance(skip=false):
@@ -33,6 +53,12 @@ func advance(skip=false):
 	page_age = 0
 	if not skip and panel<PANELS[chapter].size():
 		sound.fx(9,1.25)
+	elif cinema:
+		cinema = false
+		change("theatre")
+	elif chapter==10 and not skip: comic(11)
+	elif chapter>=9: change("win")
+	elif chapter>=6: change("drive")
 	elif chapter==5: change("win")
 	elif chapter==0: start(0)
 	else:
@@ -44,30 +70,54 @@ func _process(dt):
 	if screen=="comic" and page_age>5.5: advance()
 
 func draw_comic():
-	var city = mini(chapter,4)
+	var sequel = chapter>=6
+	var city = mini(chapter-6,2) if sequel else mini(chapter,4)
 	var row = PANELS[chapter][panel]
 	var actor = row[0]
 	var side = -1 if actor in [0,3] else 1
 	var slide = 1-clampf(page_age*3.6,0,1)
 	var color = [YELLOW,PINK,ICE,YELLOW][actor]
 	box(0,0,640,360,INK)
-	draw_texture_rect_region(CITY,Rect2(0,16,640,180),Rect2(city*680+floor(page_age*6),0,640,180))
-	sprite(LANDMARKS,city,100,140,Vector2(320+side*230,117))
-	draw_texture_rect_region(ROAD,Rect2(0,16,640,290),Rect2(640*city,0,640,290))
-	var at = Vector2(320+side*92,146)
-	if chapter<5:
-		sprite(BLAST,int(fmod(page_age*12,8)),64,64,at-Vector2(0,33),3.3)
-		sprite(CARS,10+city,48,40,at+Vector2(0,sin(page_age*12)*2),3+page_age*.15)
+	var t = page_age if not p.lite else .66
+	var x = 320+side*118
+	var drift = round(19+18*sin(t*.92))
+	draw_texture_rect_region(PANORAMA if sequel else CITY,Rect2(0,37,640,180),Rect2(city*680+drift,0,640,180))
+	var car = [1,2,4][city] if sequel else city
+	if panel%2==0:
+		draw_texture_rect_region(TURNPIKE if sequel else ROAD,Rect2(0,36,640,290),Rect2(640*city,0,640,290))
+		var approach = 1-exp(-t*2)
+		var pos = Vector2(x+sin(t*3)*19,107+60*approach)
+		for j in 12:
+			var d = fmod(j*.37+t*1.4,1)
+			var start = Vector2(x+(j-6)*(8+d*25),114+d*90)
+			draw_line(start,start+Vector2(j-6,8)*d,color,2)
+		sprite(IMPORTS if sequel else CARS,10+car+(city*16 if sequel else 0),48,40,pos,.7+1.82*approach)
+		if t>1.6 and t<2.24 and not p.lite:
+			sprite(BLAST,int((t-1.6)*13),64,64,pos-Vector2(46,6),1.8)
 	else:
-		sprite(BABIES,0,16,16,at+Vector2(0,12*sin(page_age*4)),6)
-	for i in (6 if p.lite else 32):
-		var x = fmod(i*71+page_age*320,720)-80
-		box(x,60+i*67%147,12+i%19,1,Color(color,.55))
+		box(0,164,640,52,INK)
+		for j in 13: box(fposmod(54*j-t*254,694)-54,201,32,3,WHITE)
+		for j in 9:
+			var px = fposmod(j*86-t*105,720)-50
+			box(px,124,4,42,INK)
+			box(px-7,124,20,2,color)
+		var speed = 1-exp(-t*3)
+		var at = Vector2(x-245*(1-speed)+sin(t*4)*15,156+sin(t*13)*2)
+		for j in 7:
+			box(at.x-98-j*11,166+j*3,36+sin(t*24+j)*13,2,color)
+		sprite(preload("res://art/collection.png"),10+car,128,56,at,1.88)
+		sprite(BABIES,0,16,16,at+Vector2(34*sin(t*4),-63+12*cos(t*5)),2.3)
+	if chapter==11:
+		for j in 5:
+			var train = fposmod(t*193-j*76,800)-80
+			box(train,148,74,29,INK)
+			for window in 6: box(train+6+window*11,152,7,9,ICE)
+			box(train,166,73,3,PINK)
 	var edge = 320-side*(140+slide*slide*300)
 	draw_colored_polygon([Vector2(edge-148,20),Vector2(edge+154,20),Vector2(edge+114,230),Vector2(edge-188,230)],color)
 	sprite(CAST,actor,128,104,Vector2(edge-14,136+round(sin(page_age*6)*2)),2)
 	box(0,0,640,37,INK)
-	label("Issue %02d   /   "%(chapter+1)+ISSUES[chapter],22,25,15,color)
+	label("Reel %02d   /   "%(chapter+1)+ISSUES[chapter],22,25,15,color)
 	label("%d / %d"%[panel+1,PANELS[chapter].size()],547,25,14,WHITE)
 	box(0,214,640,146,INK)
 	box(0,214,640,4,color)
@@ -166,12 +216,12 @@ func boss_finish():
 	if mode==ARENA:
 		sprite(RIG_ART,titan,64,56,Vector2.ZERO,2.5-t,Color(1,1-t*.8,1-t*.8))
 	else:
-		sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+fallen,48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
+		sprite(RIVALS if mode==SECRET else IMPORTS if mode==TOUR else CARS,5 if mode==SECRET else 10+fallen+(16*tour_city() if mode==TOUR else 0),48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
 	draw_set_transform(Vector2.ZERO)
 	if t>.24: sprite(BLAST,mini(8,int((t-.24)*12)),64,64,at,2.6)
 	box(0,38,640,38,INK)
 	box(0,244,640,45,INK)
-	label((TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[fallen])+"   /   +3000",320,64,15,ICE,true)
+	label((KINGS[tour_city()] if mode==TOUR else TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[fallen])+"   /   +3000",320,64,15,ICE,true)
 	ribbon("Counter KO!" if rush_break else FINISH[fallen],320,263,20,YELLOW)
 
 func reaction_card():

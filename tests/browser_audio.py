@@ -53,11 +53,13 @@ with sync_playwright() as api:
         page.wait_for_timeout(650)
 
     if "--street" in sys.argv:
-        click(333,325)
+        click(128,215)
+        click(171,140)
         click(470,148)
         page.keyboard.down("u")
     else:
-        click(133,184)  # Endless
+        click(128,215)
+        click(164,91)  # Endless
     page.wait_for_function('window.rec && peak() > 0.01',timeout=10000)
     page.evaluate('rec.start()')
     page.mouse.move(480,196)

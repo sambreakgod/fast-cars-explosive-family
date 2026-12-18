@@ -161,12 +161,23 @@ func garage():
 		label("MAX" if tier==5 else "$%d"%price(i),571,y+21,13,ICE if tier==5 or price(i)<=p.coins else GREY,true)
 	for i in 7:
 		box(24+i*8,234-i*3,185-16*i,2,Color("693254") if i%2 else Color("c34179"))
+	for i in 12:
+		var beam = fposmod(i*23+clock*61,210)
+		box(14+beam,239,9,2,ICE if i%2 else PINK)
 	var index = clampi(cursor,0,6)
 	var phase = fmod(clock*(1+p.up[index]*.14),1.5)/1.5
 	sprite(hero_sheet(),hero_index()+(5+int(phase*3) if index<4 else int(clock*3)%2),80,86,Vector2(117,144),2.0)
 	if index<4:
 		var at = Vector2(150+phase*48,196-sin(phase*PI)*82)
-		sprite(BABIES,0,16,16,at,1.2)
+		var slot = 1+int(clock/1.5)%6
+		var lab = p.gear & (1<<(slot-1))
+		var frame = int(clock*7)%4
+		if lab:
+			var costume = 4 if p.midnight & (1<<(slot-1)) else 0
+			sprite(preload("res://art/lab.png"),slot-1+6*(frame+costume),16,16,at,1.4)
+		else:
+			sprite(preload("res://art/actions.png"),slot+8*frame,16,16,at,1.4)
+		label(Powers.NAMES[slot-1] if lab else AMMO[slot],113,57,10,ICE,true)
 		if phase>.74: sprite(BLAST,int((phase-.74)*28),64,64,at,.6+.11*p.up[2])
 	else:
 		for n in 5: box(38+34*n,221,30,5,ICE if n<p.up[index] else GREY)
@@ -182,7 +193,7 @@ func garage():
 
 func results():
 	box(0,0,640,360,INK)
-	draw_texture_rect_region(CITY,Rect2(0,0,640,150),Rect2(area*680+20,0,640,150))
+	draw_texture_rect_region(PANORAMA if mode==TOUR else CITY,Rect2(0,0,640,150),Rect2((tour_city() if mode==TOUR else area)*680+20,0,640,150))
 	box(0,0,640,150,Color("13062496"))
 	if screen=="win" or victory:
 		for side in [-1,1]:
@@ -223,12 +234,14 @@ func results():
 	label("+%d coins"%coins_gained,386,250,12,ICE)
 	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
 	if not reel.clip.is_empty(): button("watch","Replay",470,62,146,37)
-	if mode==ARENA:
+	if screen=="win" and mode==TOUR:
+		button("tour","World Tour",41,302,180,36)
+	elif mode==ARENA:
 		button("arena","Rivals",41,302,180,36)
 	elif mode in [DAILY,WEEKLY,SECRET] or (mode==RUSH and victory):
 		button("retry","Retry",41,302,180,36)
 	elif screen=="win" or replay:
-		button("map","City map",41,302,180,36)
+		button("tour" if screen=="win" else "map","World Tour" if screen=="win" else "City map",41,302,180,36)
 	else:
 		button("next","Next wave",41,302,180,36)
 	button("garage","Garage",232,302,176,36)
