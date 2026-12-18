@@ -1,0 +1,478 @@
+extends Node2D
+
+const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode"]
+const AMMO = ["Baby Boom","The Twins","Fat Freddie","Sticky Ricky","NOS Baby","Crying Colin","Bouncing Barry","Nuclear Nigel"]
+const BOSS = ["Brian O'Chrome","Johnny Tran-sistor","The Rocker","Dom Torettoaster","NOS-2000"]
+const UP = ["Cyborg arm","Fire rate","Blast radius","Shot speed","Ammo capacity","Family charge","City armour"]
+const LINES = [
+	["Special delivery!","You've just been fathered!","Who's your daddy?","Family first!","I live my life one nappy at a time!"],
+	["Aim properly, you idiot!","Here come the twins!","I'm not doing this again!","You better be changing that one!"],
+	["Humanity lacks sufficient horsepower.","Family detected. Initiating unnecessary monologue.","You cannot defeat my aftermarket exhaust.","Emissions regulations are for the weak."]]
+const CIV = 15
+const WALK = 16
+var profile = preload("res://scripts/profile.gd").new()
+@onready var sound = $Sound
+var p
+var screen = "menu"
+var mode = 0
+var wave = 1
+var area = 0
+var score = 0
+var hp = 100
+var combo = 0
+var power = 0.0
+var frenzy = 0.0
+var clock = 0.0
+var age = 0.0
+var cooldown = 0.0
+var aim = Vector2(320,180)
+var touch = false
+var held = -1
+var dragging = -1
+var tin = 320.0
+var ammo = 0
+var stock = []
+var cars = []
+var shots = []
+var effects = []
+var remaining = 0
+var scheduled = 0
+var next_spawn = 0.0
+var next_civ = 0.0
+var next_walk = 0.0
+var boss_pending = false
+var boss_lost = false
+var ending = false
+var clear_delay = 0.0
+var escaped = false
+var hurt = false
+var bonus = 0
+var flash = 0.0
+var banner = ""
+var banner_time = 0.0
+var quote = ""
+var quote_time = 0.0
+var dirty = false
+var save_timer = 0.0
+
+func _ready():
+	profile.load_save()
+	p = profile.data
+	sound.enabled = p.sound
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and screen == "drive":
+		change("pause")
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and p != null:
+		profile.save()
+
+func change(page):
+	screen = page
+	held = -1
+	dragging = -1
+	profile.save()
+	queue_redraw()
+
+func level(i):
+	var n = p.up[i]
+	return n * (1.0 - .08*(n-1))
+
+func max_hp():
+	return 100+roundi(10*level(6))
+
+func start(index):
+	mode = index
+	wave = p.wave if mode == 0 else 1
+	hp = max_hp()
+	score = 0
+	power = 0
+	combo = 0
+	stock = [0,0,0,0,0,0,0,0]
+	begin_wave()
+
+func begin_wave():
+	change("drive")
+	area = ((wave-1)/10)%5
+	cars.clear()
+	shots.clear()
+	effects.clear()
+	age = 0
+	flash = 0
+	frenzy = 0
+	cooldown = 0
+	ammo = 0
+	tin = 320
+	hurt = false
+	escaped = false
+	boss_lost = false
+	ending = false
+	boss_pending = wave%5==0
+	scheduled = 20+roundi(4*sqrt(wave))+int(wave*.32)
+	if boss_pending:
+		scheduled = int(scheduled*.55)
+	remaining = scheduled
+	next_spawn = .4
+	next_civ = 3
+	next_walk = 12
+	stock[0] = scheduled+5 if mode==3 else -1
+	for i in range(1,8):
+		var reward = [0,3,2,2,3,2,2,int(wave%5==0)][i]
+		stock[i] = mini(stock[i]+reward,capacity(i))
+	announce("%s  /  Wave %02d" % [AREAS[area],wave])
+	say(2,(wave-1)%4)
+
+func capacity(i):
+	return (1 if i==7 else 5)+roundi(level(4))
+
+func announce(msg):
+	banner = msg
+	banner_time = 1.65
+
+func say(who,index):
+	quote = ["Tin","Michelle","NOS-2000"][who]+" > "+LINES[who][index]
+	quote_time = 2.4
+	sound.fx([15,13,15][who], [1.4,1.1,.8][who])
+
+func multiplier():
+	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
+
+func points(n):
+	score += n
+	p.scores[mode] = maxi(score,p.scores[mode])
+	dirty = true
+
+func activate():
+	if power>=100 and frenzy<=0:
+		power = 0
+		frenzy = 8
+		cooldown = 0
+		announce("Family First!")
+		say(0,3)
+
+func pick(i):
+	if stock[i]!=0:
+		ammo = i
+		announce(AMMO[i])
+	else:
+		announce("Empty!")
+
+func target():
+	var pos = aim
+	if touch and p.assist:
+		var best = 26.0
+		for c in cars:
+			if hostile(c) and aim.distance_to(c.pos)<best:
+				best = aim.distance_to(c.pos)
+				pos = c.pos
+	if mode==4 and fmod(age,12)>9:
+		pos.x += 26*sin(age*4)
+	return pos.clamp(Vector2(8,80),Vector2(632,286))
+
+func fire():
+	if ending or cooldown>0 or stock[ammo]==0:
+		return
+	var origin = Vector2(tin,253)
+	var dest = target()
+	var flight = (.17+dest.distance_to(origin)/1200)/(1+.17*level(3))
+	if ammo==4:
+		flight = .075
+	for side in ([-1,1] if ammo==1 else [0]):
+		var end = dest+Vector2(side*(22+.1*(dest.y-80)),0)
+		shots.append({"from":origin,"end":end,"life":0.0,"time":flight,"id":ammo,"stick":null,"jumps":3 if ammo==6 else 0})
+	sound.fx(ammo)
+	if ammo==1:
+		say(1,1)
+	elif randf()<.085:
+		say(0,[0,1,2,4].pick_random())
+	if stock[ammo]>0:
+		stock[ammo]-=1
+	ammo = 0
+	cooldown = .8/(1+.15*level(1))*(.5 if frenzy>0 else 1.0)
+
+func radius(i):
+	return [36,32,76,53,32,72,37,900][i]*(1+.085*level(2))*(1.35 if frenzy>0 else 1.0)
+
+func hostile(c):
+	return c.kind<CIV and not (c.kind==5 and c.y<144)
+
+func lane_x(lane,y):
+	return 320+(lane-2.5)*(41+.299*(y-78))
+
+func spawn(kind,lane=-1,y=84.0):
+	if lane<0:
+		lane = randi_range(0,5)
+		for attempt in 6:
+			if not cars.any(func(other): return abs(other.lane-lane)<.6 and abs(other.y-y)<35):
+				break
+			lane = (lane+1)%6
+	var life = [1,1,3,1,1,1,2,1,2,3,10,12,19,15,22,1,1][kind]
+	var boss = kind>=10 and kind<CIV
+	if boss and wave%10==0:
+		life+=4
+	var c = {"kind":kind,"lane":float(lane),"goal":float(lane),"y":y,"pos":Vector2(lane_x(lane,y),y),
+		"hp":life,"maxhp":life,"speed":randf_range(22,28)+minf(16,wave*.4),"time":0.0,
+		"boss":boss,"stun":0.0,"shield":false,"warn":0.0,"action":3.0,"boost":0.0,"hit":0.0,"phase":0}
+	if kind==WALK:
+		c.pos = Vector2(-5,y)
+	elif boss:
+		c.speed = 5.6 if kind==12 or kind==14 else 7.3
+		announce(BOSS[kind-10])
+		say(2,1)
+	elif kind==7:
+		c.speed*=1.55
+	elif kind==2:
+		c.speed*=.75
+	cars.append(c)
+	if kind<WALK:
+		sound.fx(10,randf_range(.85,1.3))
+	return c
+
+func traffic(dt):
+	if remaining>0 and age>=next_spawn:
+		var kind = randi_range(0,mini([5,6,7,8,9][area],1+int(wave/2)))
+		if area==2 and randf()<.35: kind = 3
+		if area==3 and randf()<.35: kind = [2,7].pick_random()
+		spawn(kind)
+		remaining-=1
+		next_spawn+=43.0/scheduled
+	if boss_pending and age>7:
+		boss_pending = false
+		spawn(10+area,2)
+	if not ending and age>=next_civ:
+		spawn(CIV)
+		next_civ+=randf_range(4,7)*(.4 if mode==2 else 1.0)
+	if not ending and age>=next_walk:
+		spawn(WALK,0,[227,282].pick_random())
+		next_walk+=18
+	for c in cars.duplicate():
+		c.hit-=dt
+		if c.kind==WALK:
+			c.pos.x+=dt*55
+			if c.pos.x>650: cars.erase(c)
+			continue
+		c.stun-=dt
+		if c.stun>0: continue
+		c.time+=dt
+		c.boost-=dt
+		c.shield = (c.kind==8 and fmod(c.time,3)<1.3) or (c.kind==14 and c.boost>0 and c.hp<=c.maxhp/3.0)
+		if c.kind in [1,9] and abs(c.goal-c.lane)<.01 and randf()<dt*1.35:
+			c.goal = clampf(c.goal+[-1,1].pick_random(),0,5)
+		if c.kind==3:
+			c.goal = clampf(c.goal+sin(c.time*3.7)*dt*3,0,5)
+		if c.kind==5 and c.y<144 and c.y+dt*50>=144 and not c.phase:
+			c.phase = 1
+			sound.fx(14)
+		if c.kind in [4,9] and fmod(c.time,3.0)<dt:
+			c.boost = .85
+			sound.fx(14)
+		if c.kind==6 and c.time>=3 and c.phase==0:
+			c.phase = 1
+			spawn(0,(int(c.lane)+1)%6,c.y-12)
+		if c.boss:
+			boss_move(c,dt)
+		c.lane = move_toward(c.lane,c.goal,dt*(3 if c.boss else 1.5))
+		c.y+=dt*c.speed*(2.25 if c.boost>0 else 1.0)*(.74 if frenzy>0 and hostile(c) else 1.0)*(.68+.0042*(c.y-80))
+		c.pos = Vector2(lane_x(c.lane,c.y),c.y)
+		if c.y>=277:
+			cars.erase(c)
+			if hostile(c):
+				escaped = true
+				boss_lost = boss_lost or c.boss
+				penalty(30 if c.boss else 10 if c.kind in [2,6,9] else 5,c.pos)
+				if hp<=0: return
+
+func boss_move(c,dt):
+	c.action-=dt
+	var phase = int(3*(1-float(c.hp)/c.maxhp))
+	if c.action<=1.5 and c.warn==0:
+		c.warn = 1
+		announce(["Nitro swerve!","Incoming racers!","Armour charge!","Family convoy!",["Nitro rush!","Drone convoy!","Shield surge!"][phase]][c.kind-10])
+	if c.action>0: return
+	c.warn = 0
+	c.action = 5.2-phase*.7
+	if c.kind in [11,13] or (c.kind==14 and phase==1):
+		for side in [-1,1]:
+			spawn(0 if c.kind==13 else 1,int(clampf(c.lane+side,0,5)),minf(c.y,173))
+		if c.kind==13:
+			quote = "Dom > My family tree has four-wheel drive!"
+			quote_time = 2
+	else:
+		c.boost = 1.1
+		sound.fx(11)
+		if c.kind!=12:
+			c.goal = 4.0 if c.lane<2.5 else 1.0
+	if c.kind==14 and phase==2:
+		c.shield = true
+		c.boost = 1.5
+
+func penalty(cost,pos):
+	hp = maxi(0,hp-cost)
+	combo = 0
+	flash = .2
+	pop(pos,"-%d CITY"%cost)
+	sound.fx(12)
+	if hp==0:
+		change("lost")
+
+func pop(pos,msg):
+	effects.append({"pos":pos,"life":0.0,"text":msg,"size":0,"baby":-1})
+
+func burst(pos,size,baby=-1):
+	effects.append({"pos":pos,"life":0.0,"text":"","size":size,"baby":baby})
+	flash = maxf(flash,.08)
+	sound.fx(8,randf_range(.86,1.22))
+
+func nearest(pos,limit):
+	var result = null
+	for c in cars:
+		var dist = pos.distance_to(c.pos)
+		if hostile(c) and dist<limit:
+			result = c
+			limit = dist
+	return result
+
+func projectiles(dt):
+	for s in shots.duplicate():
+		s.life+=dt
+		if s.stick!=null:
+			s.end = s.stick.pos
+		if s.life<s.time: continue
+		if s.id==3 and s.stick==null:
+			s.stick = nearest(s.end,43)
+			if s.stick!=null:
+				s.time = .65
+				s.life = 0
+				continue
+		explode(s.end,s.id,s.jumps==0)
+		if hp<=0: return
+		var next = nearest(s.end,155) if s.jumps>0 else null
+		if next!=null:
+			s.from = s.end
+			s.end = next.pos
+			s.jumps-=1
+			s.time = .2
+			s.life = 0
+		else:
+			if s.jumps>0: burst(s.end,15,s.id)
+			shots.erase(s)
+
+func explode(pos,id,rescue=true):
+	var todo = [pos]
+	var kills = 0
+	var chain = 0
+	var secondary = 0
+	var size = radius(id)
+	var damage = (3.0 if id in [2,3] else 1.0)+.32*level(0)
+	burst(pos,minf(size,104),id if rescue else -1)
+	while todo.size()>0:
+		var center = todo.pop_front()
+		for c in cars.duplicate():
+			var dist = center.distance_to(c.pos)
+			if dist>size+(14 if c.boss else 0): continue
+			if not hostile(c):
+				if id==7 or chain>0 or c.kind==5: continue
+				hurt = true
+				if mode==0: p.clean = false
+				cars.erase(c)
+				penalty(25 if c.kind==WALK else 10,c.pos)
+				pop(c.pos+Vector2(0,-14),"EJECT!")
+				effects.append({"pos":c.pos,"life":0.0,"size":0,"text":"","baby":8})
+				say(1,[0,2,3].pick_random())
+				if hp<=0: return
+				continue
+			if id==5 and chain==0:
+				c.stun = 3.5
+				continue
+			if c.shield and id!=7 and center.y>=c.y-4:
+				pop(c.pos,"BLOCK")
+				continue
+			if id==7 and c.boss: continue
+			c.hp-=100 if id==7 else damage
+			c.hit = .13
+			if c.hp>0: continue
+			cars.erase(c)
+			kills+=1
+			if chain>0: secondary+=1
+			combo+=1
+			p.kills+=1
+			if p.kills==1: profile.award(0)
+			if p.kills==100: profile.award(1)
+			if c.boss:
+				announce("Boss totalled!  +3000")
+				sound.fx(12)
+			if c.kind==14 and wave==50 and mode==0: profile.award(6)
+			var value = 100+int(c.y<133)*50+int(c.boost>0 or c.kind==7)*50+50*(kills-1)+int(chain>0)*75+int(c.boss)*3000
+			value*=multiplier()*(2 if frenzy>0 else 1)
+			points(value)
+			profile.earn(30 if c.boss else 2)
+			power = minf(100,power+(4+multiplier())*(1+level(5)*.18))
+			burst(c.pos,60 if c.boss else 26)
+			pop(c.pos,"+%d"%value)
+			todo.append(c.pos)
+			if combo in [3,6,10,20]:
+				announce("Family combo  x%d!"%multiplier())
+			if randf()<.13:
+				var gift = randi_range(1,6) if randf()<.94 else 7
+				stock[gift] = mini(stock[gift]+1,capacity(gift))
+				pop(c.pos-Vector2(0,13),"+ "+AMMO[gift])
+		chain+=1
+		size = 55 if id==3 else 39
+		damage = 1
+	if kills>=10 and secondary>0: profile.award(3)
+	if kills>=3: announce("%d car pileup!"%kills)
+
+func finish_wave():
+	if boss_lost:
+		change("lost")
+		return
+	if not hurt: profile.award(2)
+	points(int(not hurt)*500+int(not escaped)*500)
+	bonus = 30+int(not hurt)*15+int(not escaped)*15
+	profile.earn(bonus)
+	hp = mini(max_hp(),hp+10)
+	if mode==0:
+		p.best = maxi(p.best,wave+1)
+		if wave%10==0:
+			if p.clean: profile.award(5)
+			p.clean = true
+			hp = max_hp()
+		p.wave = wave%50+1
+		if wave==50:
+			profile.award(7)
+			change("win")
+			return
+	sound.fx(9)
+	change("clear")
+
+func _process(dt):
+	clock+=dt
+	sound.music(7 if screen=="drive" and frenzy>0 else 6 if screen=="drive" and wave%5==0 else area+1 if screen=="drive" else 0)
+	queue_redraw()
+	if screen!="drive": return
+	dt = minf(dt,.08)
+	age+=dt
+	banner_time-=dt
+	quote_time-=dt
+	flash-=dt
+	frenzy-=dt
+	cooldown-=dt
+	save_timer-=dt
+	if dirty and save_timer<=0:
+		profile.save()
+		dirty = false
+		save_timer = 2
+	var direction = int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
+	tin = clampf(tin+direction*dt*270,26,614)
+	traffic(dt)
+	if screen!="drive": return
+	if held>=0: fire()
+	projectiles(dt)
+	for e in effects.duplicate():
+		e.life+=dt
+		if e.life>1.32: effects.erase(e)
+	if screen=="drive" and not boss_pending and remaining==0 and not cars.any(func(c): return c.kind<CIV):
+		ending = true
+		if shots.is_empty():
+			clear_delay+=dt
+			if clear_delay>=1.3: finish_wave()

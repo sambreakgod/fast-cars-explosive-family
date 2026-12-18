@@ -1,0 +1,407 @@
+extends "res://scripts/freeway.gd"
+
+const TITLE = preload("res://art/title.png")
+const LOGO = preload("res://art/logo.png")
+const CITY = preload("res://art/cities.png")
+const ROAD = preload("res://art/road.png")
+const CARS = preload("res://art/cars.png")
+const BABIES = preload("res://art/babies.png")
+const HERO = preload("res://art/heroes.png")
+const BLAST = preload("res://art/blast.png")
+const FONT = preload("res://art/font.ttf")
+const INK = Color("0c0824")
+const PINK = Color("ff327b")
+const ICE = Color("4efff9")
+const YELLOW = Color("ffdb36")
+const WHITE = Color("fff7ee")
+const GREY = Color("918db7")
+var buttons = []
+var cursor = 0
+var garage_from = "menu"
+var hover = Vector2(-1,-1)
+var previous = ""
+
+func box(x,y,w,h,col):
+	draw_rect(Rect2(x,y,w,h),col)
+
+func label(msg,x,y,size=12,col=WHITE,center=false):
+	var pos = Vector2(x,y)
+	if center: pos.x-=round(FONT.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5)
+	draw_string(FONT,pos+Vector2(1,2),msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size,INK)
+	draw_string(FONT,pos,msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size,col)
+
+func sprite(tex,i,w,h,pos,scale_factor=1.0,tint=Color.WHITE):
+	var dimensions = Vector2(w,h)*scale_factor
+	draw_texture_rect_region(tex,Rect2((pos-dimensions*.5).round(),dimensions.round()),Rect2(i*w,0,w,h),tint)
+
+func button(id,msg,x,y,w=220,h=29):
+	var rect = Rect2(x,y,w,h)
+	var active = buttons.size()==cursor
+	buttons.append([rect,id])
+	var fill = YELLOW if active else Color("171039ef")
+	var slant = 7
+	draw_colored_polygon([Vector2(x+slant,y),Vector2(x+w,y),Vector2(x+w-slant,y+h),Vector2(x,y+h)],fill)
+	box(x+2,y+h-2,w-slant,2,PINK if active else Color("503782"))
+	if active:
+		for i in 2:
+			draw_polyline([Vector2(x+12+6*i,y+h/2-4),Vector2(x+16+6*i,y+h/2),Vector2(x+12+6*i,y+h/2+4)],INK,2)
+		draw_string(FONT,Vector2(x+round((w-FONT.get_string_size(msg,0,-1,14).x)*.5),y+h/2+5),msg,0,-1,14,INK)
+	else:
+		label(msg,x+w/2,y+h/2+5,14,WHITE,true)
+
+func heading(title):
+	box(0,0,640,360,Color("08051bf6"))
+	label("BREAKGOD   //   FAMILY ARCADE",320,23,10,ICE,true)
+	label(title,320,52,24,YELLOW,true)
+	box(112,63,416,2,PINK)
+
+func title_screen():
+	draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
+	for n in 60:
+		var x = fmod(193+n*73+clock*19,460)+180
+		var y = 350-fmod(n*41+clock*(21+n%24),346)
+		box(x,y,1+n%3,1,YELLOW if n%2 else PINK)
+	for i in 3:
+		var x = fmod(clock*(62+i*20)+83*i,201)-10
+		box(x,316+i*3,11,2,INK)
+		box(x+8,316+i*3,4,1,ICE)
+	label("B R E A K G O D   S T U D I O S",156,21,10,ICE,true)
+	draw_texture(LOGO,Vector2(10,27+round(2*sin(clock*2))))
+	for i in 3:
+		var x = 27+int(fmod(clock*120+i*28,260))
+		box(x,79,11,1,WHITE)
+	for i in 7:
+		button(["story","endless","challenges","garage","scores","settings","credits"][i],
+			["Play   /   %02d"%p.wave,"Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,122+i*30,206,26)
+	box(18,336,178,16,Color("0c0824cc"))
+	label("BETA  1.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+
+func menus():
+	match screen:
+		"menu": title_screen()
+		"pause","lost","clear","win":
+			heading({"pause":"Paused","lost":"City fallen" if hp<=0 else "Boss escaped","clear":"Wave %02d clear!"%wave,"win":"Humanity wins!"}[screen])
+			label("%s     %08d     %d COINS"%[MODES[mode],score,p.coins],320,90,14,ICE,true)
+			if screen=="pause":
+				label("Fire at red lights. Spare SAFE cars and walkers.",320,116,12,WHITE,true)
+				label("Move A/D   Aim + hold   Ammo 1-8   Space special",320,139,12,YELLOW,true)
+				button("resume","Resume",210,168)
+				button("retry","Restart",210,207)
+			elif screen=="clear":
+				label("+%d coins    /    %d city defence"%[bonus,hp],320,119,14,YELLOW,true)
+				label(("Clean streets +500   " if not hurt else "")+("No escapes +500" if not escaped else ""),320,141,12,WHITE,true)
+				button("next","Next wave",210,165)
+				button("garage","Garage",210,205)
+			else:
+				label("The family lives to drive another day.",320,132,14,WHITE,true)
+				button("retry","Play again",210,186)
+			button("menu","Main menu",210,254)
+		"garage":
+			heading("Garage   $%d"%p.coins)
+			for i in 7:
+				var tier = p.up[i]
+				button("up"+str(i),"%s  %d/5    %s"%[UP[i],tier,"MAX" if tier==5 else "$"+str(price(i))],114,73+30*i,412,27)
+			sprite(HERO,p.outfit,52,66,Vector2(67,230),1.6)
+			button("outfit","Suit   /   "+["Sunset","Nitro","Neon"][p.outfit],175,286,290,27)
+			label("New suits after waves 5 and 10",320,326,10,ICE,true)
+			button(garage_from,"Back",246,330,148,25)
+		"scores":
+			heading("Local records")
+			for i in 5:
+				label(MODES[i],125,88+i*19,14)
+				label("%09d"%p.scores[i],396,88+i*19,14,YELLOW)
+			label("Achievements    %d/8"%p.awards.size(),320,202,16,ICE,true)
+			for i in 8:
+				var name_ = profile.TITLES[i]
+				label(name_,174+290*(i%2),230+19*(i/2),12,YELLOW if name_ in p.awards else GREY,true)
+			button("menu","Back",210,312)
+		"settings":
+			heading("Settings")
+			for i in 3:
+				var key = ["sound","assist","crt"][i]
+				button(key,["Audio","Touch assist","CRT lines"][i]+("   ON" if p[key] else "   OFF"),176,96+i*43,288,34)
+			label("Settings save automatically",320,250,12,ICE,true)
+			button("menu","Back",210,292)
+		"challenges":
+			heading("Challenges")
+			for i in 3:
+				var gate = [3,5,10][i]
+				button("mode"+str(i+2),MODES[i+2]+("   /   Beat %d"%gate if p.best<=gate else ""),128,84+67*i,384,32)
+				label(["More civilians. Watch the blast zone.","Limited deliveries. Make every shot count.","Marriage trouble. Watch for aim drift."][i],320,135+67*i,12,ICE,true)
+			button("menu","Back",210,301)
+		"credits":
+			heading("BreakGod Studios")
+			for i in 7:
+				label(["Fast Cars  /  Explosive Family","An original arcade parody","NOS-2000 binged racing movies and declared war.","Tin Petrol and Michelle Nitro have a delivery to make.","Super babies parachute to safety after every blast.","Original pixel sprites, beats and sound design","Silkscreen by Jason Kottke   /   OFL"][i],320,100+i*26,12,YELLOW if i==0 else WHITE,true)
+			button("menu","Back",210,298)
+
+func price(i):
+	return (p.up[i]+1)*60
+
+func select(id):
+	sound.fx(9)
+	cursor = 0
+	if id.begins_with("up"):
+		var i = int(id.right(1))
+		if p.up[i]<5 and p.coins>=price(i):
+			p.coins-=price(i)
+			p.up[i]+=1
+			if i==6 and garage_from=="clear": hp = max_hp()
+		else:
+			sound.fx(12)
+		cursor = i
+		profile.save()
+	elif id.begins_with("mode"):
+		var i = int(id.right(1))
+		if p.best>[3,5,10][i-2]: start(i)
+		else: sound.fx(12)
+	else:
+		match id:
+			"garage":
+				garage_from = screen
+				change(id)
+			"story": start(0)
+			"endless": start(1)
+			"retry": start(mode)
+			"resume": change("drive")
+			"next":
+				wave+=1
+				begin_wave()
+			"outfit":
+				p.outfit = (p.outfit+1)%(1+int(p.best>5)+int(p.best>10))
+				cursor = 7
+				profile.save()
+			"sound","assist","crt":
+				p[id] = not p[id]
+				sound.enabled = p.sound
+				cursor = ["sound","assist","crt"].find(id)
+				profile.save()
+			_: change(id)
+
+func pointer(pos,index,pressed,is_touch):
+	if not pressed:
+		if index==held: held = -1
+		if index==dragging: dragging = -1
+		return
+	if screen!="drive":
+		if previous!=screen: return
+		for b in buttons:
+			if b[0].has_point(pos):
+				select(b[1])
+				break
+	elif pos.x>590 and pos.y<45:
+		change("pause")
+	elif pos.y>=306:
+		if pos.x>=495: activate()
+		else: pick(clampi(int((pos.x-8)/60),0,7))
+	elif is_touch and pos.y>237 and (abs(pos.x-tin)<38 or pos.y>278):
+		dragging = index
+		tin = clampf(pos.x,26,614)
+	elif pos.y>=43:
+		held = index
+		aim = pos
+		touch = is_touch
+		fire()
+
+func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key = event.keycode
+		if key==KEY_ESCAPE:
+			cursor = 0
+			if screen=="drive": change("pause")
+			elif screen=="pause": change("drive")
+			elif screen=="garage": change(garage_from)
+			else: change("menu")
+		elif screen=="drive":
+			if key>=KEY_1 and key<=KEY_8: pick(key-KEY_1)
+			if key==KEY_SPACE: activate()
+		elif buttons.size()>0 and previous==screen:
+			if key==KEY_UP: cursor = posmod(cursor-1,buttons.size())
+			if key==KEY_DOWN: cursor = (cursor+1)%buttons.size()
+			if key in [KEY_ENTER,KEY_SPACE]: select(buttons[cursor%buttons.size()][1])
+	elif event is InputEventMouseMotion:
+		hover = event.position
+		if screen=="drive":
+			aim = hover
+			touch = false
+		for i in buttons.size():
+			if buttons[i][0].has_point(hover): cursor = i
+	elif event is InputEventMouseButton and event.button_index==1:
+		pointer(event.position,99,event.pressed,false)
+	elif event is InputEventScreenTouch:
+		pointer(event.position,event.index,event.pressed,true)
+	elif event is InputEventScreenDrag:
+		if event.index==dragging: tin = clampf(event.position.x,26,614)
+		if event.index==held: aim = event.position
+
+func walker(pos):
+	var x = int(pos.x)
+	var y = int(pos.y)
+	var stride = roundi(3*sin(clock*15))
+	for side in [-1,1]:
+		draw_line(Vector2(x,y),Vector2(x+side*stride,y+6),INK,3)
+		box(x+side*stride-1,y+6,3,1,WHITE)
+	box(x-3,y-7,7,9,INK)
+	box(x-2,y-6,5,6,ICE)
+	box(x-2,y-11,5,5,Color("ffac7b"))
+	box(x-3,y-12,7,2,PINK)
+	label("+",x,y-15,12,ICE,true)
+
+func vehicle(c):
+	if c.kind==WALK:
+		walker(c.pos)
+		return
+	var z = (.57+.00255*(c.y-80))*(1.64 if c.boss else 1.0)
+	var pos = c.pos
+	var bad = hostile(c)
+	var neon = PINK if bad else ICE
+	var w = 20*z
+	var y = pos.y+15*z
+	box(pos.x-w,y-4,w*2,7,INK)
+	box(pos.x-w,y,w*2,4,Color(neon,.45))
+	box(pos.x-w*.8,y+2,w*1.6,1,neon)
+	if c.boost>0 or abs(c.goal-c.lane)>.2 or c.hp<c.maxhp:
+		for n in 8:
+			var v = fmod(age*3+n*.13,1)
+			var x = pos.x+(-1 if n%2 else 1)*(14+6*v)*z
+			box(x,pos.y-(10+v*21)*z,4+v*3,5,Color(YELLOW if c.boost>0 else GREY,1-v))
+	if c.kind==14:
+		for side in [-1,1]:
+			sprite(CARS,7,48,40,pos+Vector2(17*side,-6)*z,z*.66)
+	sprite(CARS,c.kind if bad else CIV,48,40,pos,z,Color(2,2,2) if c.hit>0 else Color.WHITE)
+	if c.hp<c.maxhp:
+		box(pos.x-w,pos.y-22*z,2*w,3,INK)
+		box(pos.x-w,pos.y-22*z,2*w*c.hp/c.maxhp,2,YELLOW)
+		draw_polyline([pos+Vector2(-5,-7),pos+Vector2(0,-3),pos+Vector2(-3,2)],INK,2)
+		if c.hp<=c.maxhp*.5: sprite(BLAST,int(age*14)%4,64,64,pos+Vector2(6,-7),.25)
+	if bad:
+		for side in [-1,1]:
+			box(pos.x+side*12*z-2,pos.y+7*z,4,2,WHITE if sin(age*12)>.5 else PINK)
+		var top = pos-Vector2(0,23*z+sin(age*6))
+		draw_polyline([top-Vector2(4,3),top,top+Vector2(4,-3)],YELLOW if c.boss else PINK,2)
+	else:
+		box(pos.x-15,pos.y-21*z-8,30,11,INK)
+		label("SAFE",pos.x,pos.y-21*z,9,ICE,true)
+	if c.boss:
+		label("%d HP"%ceili(c.hp),pos.x,pos.y-26*z,10,YELLOW,true)
+	if c.shield: draw_arc(pos,24*z,0,PI,16,ICE,3)
+	if c.stun>0: label("ZZZ",pos.x,pos.y,12,ICE,true)
+	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
+
+func effects_draw():
+	for e in effects:
+		var t = e.life
+		var pos = e.pos
+		if e.text!="":
+			label(e.text,pos.x,pos.y-14-26*t,11,YELLOW if e.text.begins_with("+") else PINK,true)
+			continue
+		if e.baby in [5,7] and t<.55:
+			draw_arc(pos,6+e.size*t*2,0,TAU,40,Color(ICE,1-t),3)
+		if t<.54 and e.size:
+			sprite(BLAST,int(t*16),64,64,pos,e.size/32.0)
+			for i in 10:
+				var f = pos+Vector2(cos(i*4)*t*124,sin(i*4)*t*126+230*t*t)
+				if i%3==0:
+					draw_arc(f,3,0,TAU,8,INK,3)
+					draw_line(f,f+Vector2.from_angle(t*24)*3,GREY,2)
+				else:
+					draw_line(f,f+Vector2.from_angle(i*4+t*13)*(4+i%4),WHITE if i%2 else YELLOW,2)
+		if e.baby>=0 and t>.22:
+			var f = pos+Vector2(sin(t*6)*10,-54*sin(t*2.35))
+			if e.baby==8: walker(f)
+			else: sprite(BABIES,e.baby,16,16,f,.8)
+			for side in [-1,1]:
+				draw_line(f+Vector2(4*side,-3),f+Vector2(side*10,-13),WHITE)
+			draw_arc(f-Vector2(0,13),9,PI,TAU,10,PINK,4)
+			box(f.x-9,f.y-16,19,3,WHITE)
+
+func hud():
+	box(0,0,640,38,INK)
+	box(0,37,640,1,Color("694592"))
+	for item in [["Score",16,"%08d"%score],["Best",124,"%08d"%p.scores[mode]],["Wave",232,"%02d"%wave],["Left",284,str(remaining+int(boss_pending)+cars.filter(func(c):return c.kind<CIV).size())],["Combo",346,"x%d"%multiplier()],["City",423,str(hp)]]:
+		label(item[0],item[1],13,10,ICE)
+		label(item[2],item[1],31,12 if item[1]<200 else 14,WHITE if item[1]!=346 else YELLOW)
+	box(467,18,113,10,Color("42204b"))
+	box(467,18,113.0*hp/max_hp(),10,ICE if hp>30 else PINK)
+	for i in 10: box(467+i*11,18,1,10,INK)
+	for i in 2: box(604+i*8,11,5,16,YELLOW)
+	box(0,289,640,71,INK)
+	label(AMMO[ammo],12,301,11,YELLOW)
+	if mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
+	elif quote_time>0: label(quote,154,301,10,ICE)
+	else: label("Red = hostile   /   Cyan = protect",174,301,10,ICE)
+	for i in 8:
+		var x = 8+60*i
+		box(x,307,56,45,Color("30214e") if i!=ammo else Color("81406a"))
+		box(x,307,56,2,YELLOW if i==ammo else GREY)
+		sprite(BABIES,i,16,16,Vector2(x+27,326+int(sin(age*5+i)*2)),1.55,Color.WHITE if stock[i]!=0 else Color(.4,.4,.45))
+		label(str(i+1),x+3,320,9,WHITE)
+		label("INF" if stock[i]<0 else str(stock[i]),x+28,348,11,YELLOW if stock[i]!=0 else GREY,true)
+		if ammo==i and cooldown>0: box(x,350,56*cooldown/.8,2,PINK)
+	box(496,307,133,45,Color("40204d") if power<100 else PINK)
+	label("Family First",562,322,12,YELLOW,true)
+	box(504,328,117,6,INK)
+	box(504,328,117*(frenzy/8 if frenzy>0 else power/100),6,ICE)
+	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
+	if banner_time>0:
+		var size = 15 if banner.length()<35 else 12
+		var width = FONT.get_string_size(banner,0,-1,size).x+26
+		box(320-width/2,40,width,25,Color("0c0824dd"))
+		label(banner,320,58+int(2*sin(clock*9)),size,YELLOW,true)
+
+func freeway():
+	var shake = 2 if flash>0 else 0
+	draw_set_transform(Vector2(sin(clock*180),cos(clock*160))*shake)
+	draw_texture_rect_region(CITY,Rect2(0,0,640,180),Rect2(area*680+20+round(sin(age*.23)*17),0,640,180))
+	for i in 24:
+		box((i*91)%640,44+((i*43)%46),2,1,Color(ICE,.5+.49*sin(age*4+i)))
+	draw_texture(ROAD,Vector2.ZERO)
+	for side in [-1,1]:
+		for i in 3:
+			var y = 106+i*47
+			var x = 320+side*(242+i*38)
+			box(x,y-41,3,42,INK)
+			box(x-12,y-41,26,3,INK)
+			box(x-10,y-40,22,2,ICE)
+	if area==1:
+		for i in 110:
+			var at = Vector2(fposmod(i*79-age*60,640),fmod(i*17+age*193,288))
+			draw_line(at,at+Vector2(-2,6),Color(ICE,.35))
+	cars.sort_custom(func(a,b):return a.y<b.y)
+	for c in cars: vehicle(c)
+	var hero = Vector2(tin,260+round(1.6*sin(age*6)))
+	if frenzy>0: draw_arc(hero,33,age,age+5,18,YELLOW,2)
+	sprite(HERO,p.outfit,52,66,hero+Vector2(0,clampf(cooldown-.55,0,.3)*14),.91)
+	sprite(BABIES,ammo,16,16,hero+Vector2(1,-31+sin(age*7)*2),.9)
+	for s in shots:
+		var t = s.life/s.time
+		var location = s.end if s.stick!=null else s.from.lerp(s.end,t)-Vector2(0,sin(PI*t)*45)
+		if s.id==4: draw_line(s.from,location,ICE,2)
+		if s.id==3 and s.stick!=null: draw_arc(location,11+sin(t*30)*4,0,TAU,16,PINK,2)
+		var tilt = [0.25,0.65,0.12,0.5,0.7,0.3,6.28,0.04][s.id]
+		draw_set_transform(location,tilt*(t if s.id==6 else sin(t*TAU)))
+		sprite(BABIES,s.id,16,16,Vector2.ZERO,(1.7 if s.id==2 else 1.1)+sin(PI*t)*.45)
+		draw_set_transform(Vector2.ZERO)
+	effects_draw()
+	if flash>0: box(0,0,640,290,Color(WHITE,.12))
+	draw_set_transform(Vector2.ZERO)
+	var mark = target()
+	if ammo==1:
+		for side in [-1,1]:
+			draw_arc(mark+Vector2(side*(22+.1*(mark.y-80)),0),8,0,TAU,12,YELLOW,1)
+	for i in 4:
+		var angle = i*PI/2+age
+		draw_arc(mark,12,angle,angle+.93,6,YELLOW,2)
+	box(mark.x-1,mark.y-1,3,3,WHITE)
+	hud()
+
+func _draw():
+	buttons.clear()
+	if previous!=screen:
+		cursor = 0
+		previous = screen
+	if screen in ["drive","pause","lost","win","clear"]: freeway()
+	elif screen!="menu": draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
+	if screen!="drive": menus()
+	if p.crt:
+		for y in range(0,360,2): box(0,y,640,1,Color(0,0,0,.16))

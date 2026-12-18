@@ -1,0 +1,64 @@
+# Fast Cars: Explosive Family
+
+A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched too many street-racing films. Tin Petrol and Michelle Nitro defend a six-lane freeway with a squad of indestructible, parachute-equipped super babies.
+
+![Title illustration](art/title.png)
+
+## Play
+
+Use Godot **4.7.2 standard** for the tested build. Import project.godot, open the project, and press F5. All game art and audio are included. No Python tooling is needed to play natively.
+
+For browser play, extract the release ZIP into its own folder and run `python -m http.server 3000` from that folder. Open the server in a WebGL 2 browser. Directly opening index.html from disk prevents the browser from loading WebAssembly. The initial tap or click enables audio. Use landscape on mobile.
+
+| Action | Keyboard and mouse | Touch |
+|---|---|---|
+| Move | A/D or arrows | Drag Tin along the bridge |
+| Launch | Aim and left click | Tap the freeway |
+| Repeat standard shots | Hold left click | Hold on the freeway |
+| Choose a shot | 1–8 or click a portrait | Tap a portrait |
+| Family First | Space | Tap charged meter |
+| Pause | Escape or pause icon | Pause icon |
+| Menus | Up/down and Enter, or click | Tap |
+
+Lead moving cars slightly. Aim for red chevrons. Protect cyan SAFE vans and walkers. A disguised sleeper becomes vulnerable when its red lights appear. A shield blocks hits from the front, so aim behind it. Destroying adjacent enemies can trigger a chain. Keep your streak for multipliers at 3, 6, 10 and 20 kills. The yellow gauge activates eight seconds of faster fire, larger blasts, slowed traffic and double points.
+
+| Slot | Delivery |
+|---|---|
+| 1 | Baby Boom, unlimited outside Family Planning |
+| 2 | The Twins, split across lanes |
+| 3 | Fat Freddie, wide blast |
+| 4 | Sticky Ricky, timed charge |
+| 5 | NOS Baby, rapid impact |
+| 6 | Crying Colin, sonic stun |
+| 7 | Bouncing Barry, up to three rebounds |
+| 8 | Nuclear Nigel, clears ordinary hostiles |
+
+Special shots revert to Baby Boom. Destroyed cars can award ammo directly. Earn coins to buy five tiers of seven permanent Garage upgrades. Complete story waves 3, 5 and 10 to unlock Rush Hour, Family Planning and Divorce Mode. Suits unlock after waves 5 and 10. Story saves the next wave, with an encounter every fifth wave. A boss escape costs 30 defence and requires retrying the wave. Regular waves take roughly 45–55 seconds. Endless starts at wave one. High Scores also shows the eight achievements.
+
+The versioned save is user://family-v1.json. Browser storage is local to the site and browser profile. Clearing site data clears progress. Settings include touch assistance, sound and scanlines.
+
+## Build and test on Linux x86-64
+
+Use Bash, curl, unzip, sha512sum, timeout and Python 3. From the project root run the following.
+
+```bash
+source tools/install.sh
+tools/web.sh
+python -m http.server 3000 --bind 127.0.0.1 -d build/web
+```
+
+The installer reuses Godot 4.7.2 or downloads and verifies the official Linux editor and export templates. A fresh template download is about 1.2 GB. The web script imports assets, runs the isolated tests, and exports a single-threaded build. On other platforms install the matching official templates through Godot and export the Web preset to build/web/index.html. The project uses Compatibility rendering and nearest-neighbour 640 × 360 scaling.
+
+Run `tests/run.sh` after changes. For browser checks use `python tests/browser.py` from another terminal with Chromium, Python Playwright and Pillow installed. See [TESTING.md](TESTING.md) and [ROADMAP.md](ROADMAP.md).
+
+## Publish
+
+Set GitHub Pages **Source** to **GitHub Actions** in the repository settings. Push to main or run Family Arcade on main to build and deploy. Pull requests only build and test. The workflow publishes build/web directly, with threading disabled and no cross-origin isolation requirement. The checked-in ZIP is a snapshot. Rebuild from source for later releases.
+
+## Project map
+
+- game.tscn and scripts/game.gd handle rendering, input, HUD and menus.
+- scripts/freeway.gd runs traffic, waves, projectiles, scoring and boss logic.
+- scripts/profile.gd owns versioned local storage and unlocks.
+- sound.tscn and scripts/sound.gd manage music and pooled effects.
+- [ASSETS.md](ASSETS.md) documents artwork, original sound generation and licensing.
