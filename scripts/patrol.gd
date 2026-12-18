@@ -1,6 +1,6 @@
 extends RefCounted
 
-# A single patrol lasts one wave. The seats persist across waves and retries.
+# A patrol lasts one wave. Seats are assigned whenever play resumes.
 var driver = -1
 var gunner = -1
 var mark = Vector2(460,175)

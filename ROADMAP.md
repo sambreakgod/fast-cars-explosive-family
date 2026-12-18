@@ -30,7 +30,11 @@ The candidate adds gamepad controls, portable saves with undo, a custom shop, a 
 
 ## 1.1 · Street Wars
 
-Solo police pursuits and local helicopter co-op add wanted cars, roadblocks, a dedicated guitar track and separate score records. Next, playtest co-op difficulty and controller hot-plug behaviour on hardware. Survival mode, instant replays, new bosses and story cutscenes remain future ideas.
+Solo police pursuits and local helicopter co-op add wanted cars, roadblocks, a dedicated guitar track and separate score records. Next, playtest co-op difficulty and controller hot-plug behaviour on hardware. Survival mode and story cutscenes remain future ideas.
+
+## 1.2 · Maximum Carnage
+
+Four standalone boss duels, collapsible flyovers and optional half-speed highlights. Playtest the boss timings and measure recording overhead on low-end Android devices before increasing the replay buffer. Additional ammunition and Survival remain separate proposals.
 
 ## Playtest
 

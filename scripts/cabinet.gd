@@ -190,6 +190,7 @@ func results():
 		box(x,y,2,4,[PINK,ICE,YELLOW][i%3])
 	var title = "Wave %02d clear!"%wave
 	if screen=="win": title = "Humanity wins!"
+	elif mode==ARENA: title = "Titan down!"
 	elif mode==DAILY: title = "Daily / "+MEDALS[rating]
 	elif mode==SECRET: title = "Phantom down!"
 	elif mode==WEEKLY: title = "Weekly won!" if victory else "Goal missed"
@@ -213,7 +214,10 @@ func results():
 	label("Total   %08d"%score,142,250,13,YELLOW)
 	label("+%d coins"%coins_gained,386,250,12,ICE)
 	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
-	if mode in [DAILY,WEEKLY,SECRET] or (mode==RUSH and victory):
+	if not reel.clip.is_empty(): button("watch","Replay",470,62,146,37)
+	if mode==ARENA:
+		button("arena","Rivals",41,302,180,36)
+	elif mode in [DAILY,WEEKLY,SECRET] or (mode==RUSH and victory):
 		button("retry","Retry",41,302,180,36)
 	elif screen=="win" or replay:
 		button("map","City map",41,302,180,36)

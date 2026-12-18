@@ -1,8 +1,25 @@
 # Fast Cars: Explosive Family
 
-A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched too many street-racing films. Tin Petrol and Michelle Nitro defend a six-lane freeway with a squad of indestructible, parachute-equipped super babies.
+A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-2000 has watched too many street-racing films. Tin Petrol and Michelle Nitro defend a six-lane freeway with a squad of indestructible, parachute-equipped super babies.
 
 ![Title illustration](art/title.png)
+
+## Maximum Carnage · 1.2
+
+Choose **Maximum Carnage** on the title screen. Each duel starts with full health. Clear the boss and any surviving escorts to earn the first-win bonus of 100 coins. The three initial wins reveal Karen in a Caravan. Wins and the best duel score are saved separately from Story.
+
+| Rival | Counterplay |
+| --- | --- |
+| The Mothertrucker | Watch for a jackknife. Detonate the dropped tanker when the cab passes close. |
+| Carzilla | Destroy the escorts before the scrap magnet absorbs them for repairs. |
+| The Undertaker | Save area damage for the returning wrecks with cyan halos. |
+| Karen in a Caravan | Aim for the return lane after the trailer swings out. |
+
+Hit the yellow counter ring for extra damage. When it turns cyan, a direct hit can cancel the attack.
+
+**Flyovers** appear in Story from wave 4, Endless, Street Wars and Maximum Carnage. Hit a striped chevron with an explosive delivery to drop the span inward after 0.45 seconds. Each span works once. Falling debris spares civilians, but the initial delivery still carries the normal penalty.
+
+**Replay** appears on Pause and after a wave with a recorded kill or collapse. Watch the strongest moment on a half-speed loop, then choose Back. Boss knockouts take priority. The replay is a short in-memory reconstruction of the action without the live HUD or recorded audio. Starting a new wave clears it.
 
 ## Street Wars · 1.1
 

@@ -6,7 +6,7 @@ const GATES = [0,5,10,20,40]
 const PATH = "user://family-v1.json"
 const TITLES = ["First Delivery","Daddy Issues","Responsible Parent","Family Reunion","Child Benefits","No Claims Bonus","Artificial Idiocy","World's Okayest Dad"]
 var defaults = {"version":1,"wave":1,"best":1,"coins":0,"earned":0,"kills":0,"outfit":0,"clean":true,
-	"cars":0,"tasks":0,"perfect":0,"street_best":[0,0],"rush_best":0,"week":0,"weekly_best":0,"weekly_won":false,
+	"cars":0,"tasks":0,"perfect":0,"crowns":0,"arena_best":0,"street_best":[0,0],"rush_best":0,"week":0,"weekly_best":0,"weekly_won":false,
 	"large":false,"sensitivity":1,"lights":true,"hair":0,"shades":0,"arm":0,"secret":false,"phantom":false,"phantom_best":0,
 	"music_level":7,"fx_level":7,"voice_level":0,
 	"difficulty":1,"daily_day":0,"daily_best":0,"medal":0,"daily_gold":false,
@@ -59,6 +59,7 @@ func apply_data(raw):
 		data[key] = mini(data[key],10)
 	for key in ["hair","shades","arm"]: data[key] = mini(2,data[key])
 	data.sensitivity = mini(data.sensitivity,2)
+	data.crowns &= 15
 	data.cars &= 32767
 	data.tasks &= 15
 	data.difficulty = mini(data.difficulty,2)
@@ -118,13 +119,15 @@ func inspect_code(text):
 	var raw = parser.data
 	if not raw is Dictionary or raw.get("version")!=1: return null
 	var trial = get_script().new()
-	# RC1 exports predate Street Wars. Validate against their original schema.
-	if not raw.has("street_best"):
-		trial.data.erase("street_best")
 	trial.apply_data(raw)
+	# Validate older exports against their original schema before adding new fields.
+	var additions = ["street_best","crowns","arena_best"]
+	for key in additions:
+		if not raw.has(key): trial.data.erase(key)
 	# Reject malformed fields instead of silently resetting part of a profile.
 	if trial.transfer_code()!=text.strip_edges(): return null
-	if not raw.has("street_best"): trial.data.street_best = [0,0]
+	for key in additions:
+		if not raw.has(key): trial.data[key] = trial.defaults[key]
 	return trial.data
 
 func restore(checked):
