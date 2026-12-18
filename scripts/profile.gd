@@ -1,10 +1,24 @@
 extends RefCounted
 
+signal unlocked(title)
+const SUITS = ["Sunset","Nitro","Neon","Inferno","Circuit"]
+const GATES = [0,5,10,20,40]
 const PATH = "user://family-v1.json"
 const TITLES = ["First Delivery","Daddy Issues","Responsible Parent","Family Reunion","Child Benefits","No Claims Bonus","Artificial Idiocy","World's Okayest Dad"]
 var defaults = {"version":1,"wave":1,"best":1,"coins":0,"earned":0,"kills":0,"outfit":0,"clean":true,
-	"up":[0,0,0,0,0,0,0],"scores":[0,0,0,0,0],"awards":[],"sound":true,"assist":true,"crt":false}
+	"stars":[], "lite":false, "up":[0,0,0,0,0,0,0],"scores":[0,0,0,0,0],"awards":[],"sound":true,"assist":true,"crt":false}
 var data = defaults.duplicate(true)
+
+func _init():
+	defaults.stars.resize(50)
+	defaults.stars.fill(0)
+	data = defaults.duplicate(true)
+
+func suit_count():
+	var count = 0
+	for gate in GATES:
+		if data.best>gate: count+=1
+	return count
 
 func load_save():
 	if not FileAccess.file_exists(PATH):
@@ -29,10 +43,13 @@ func load_save():
 			elif v.size() == defaults[key].size():
 				for j in v.size():
 					if v[j] is float or v[j] is int:
-						data[key][j] = clampi(int(v[j]),0,5 if key=="up" else 99999999999)
+						data[key][j] = clampi(int(v[j]),0,5 if key=="up" else 3 if key=="stars" else 99999999999)
 	data.wave = clampi(data.wave,1,50)
 	data.best = clampi(data.best,data.wave,51)
-	data.outfit = clampi(data.outfit,0,2)
+	data.outfit = clampi(data.outfit,0,suit_count()-1)
+	# Beta 2 saves record clears, but do not record the two optional objectives.
+	for i in data.best-1:
+		data.stars[i] = maxi(data.stars[i],1)
 
 func save():
 	var file = FileAccess.open(PATH, FileAccess.WRITE)
@@ -42,6 +59,7 @@ func save():
 func award(i):
 	if TITLES[i] not in data.awards:
 		data.awards.append(TITLES[i])
+		unlocked.emit(TITLES[i])
 		return TITLES[i]
 	return ""
 
