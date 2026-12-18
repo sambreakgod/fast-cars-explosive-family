@@ -121,8 +121,8 @@ atlas(16,48,40,car,'cars')
 def hero(frame):
     # Eight poses per costume: breathing, stepping, release, follow-through.
     outfit, pose = divmod(frame, 8)
-    suit=[gold,blue,pink,'#ff5216','#9fff37'][outfit]
-    steel=['#96abd7','#5cf4ff','#faa4ff','#ff8834','#70fb99'][outfit]
+    suit=[gold,blue,pink,'#ff5216','#9fff37','#e1eeff'][outfit]
+    steel=['#96abd7','#5cf4ff','#faa4ff','#ff8834','#70fb99','#ba76ff'][outfit]
     skin='#f89552'
     light='#ffce88'
     shadow='#a93936'
@@ -220,7 +220,7 @@ def hero(frame):
             line([29,y+1,29,y-6,37,y-10,46,y-7,47,y],steel,3)
             line([30,y-2,44,y-2],ink,3)
             rect(35,y-2,44,y-1,suit)
-atlas(40,80,86,hero,'heroes')
+atlas(48,80,86,hero,'heroes')
 colors=['#2785ff',pink,gold,'#7bd012','#a060eb',blue,'#ff7720','#ed2345']
 def baby(i):
     c=colors[i]
@@ -260,6 +260,7 @@ atlas(8,16,16,baby,'babies')
 begin(16,16)
 baby(0)
 im.resize((128,128),0).save('art/icon.png')
+im.resize((192,192),0).save("tools/app-icon.png")
 def blast(i):
     for j in range(19):
         a=j*2.4
@@ -320,37 +321,55 @@ def city(i):
         elif i==4:
             for k in range(5): line([x+k*5,26,x+k*5,143],shade(blue,.55))
 atlas(5,680,180,city,'cities')
-begin(640,290)
-for y in range(78,290):
-    t=(y-78)/212
-    a=int(198-190*t)
-    if y>=174:
-        rect(0,y,639,y,'#130f30')
-        for u in range(0,640,16):
-            if y%14<5: rect(u,y,u+7,y,random.choice(['#453569','#2f2043','#74165c']))
-    rect(a,y,639-a,y,'#242042')
-    for k in range(18):
-        x=R(a,639-a)
-        rect(x,y,x+R(0,3),y,random.choice(['#292747','#201b3b']))
-    for s in [-1,1]:
-        for w,c in [(22,'#464467'),(18,ink),(14,'#8882ad'),(10,'#343252'),(7,pink),(4,ink),(1,'#ffb938')]:
-            x=320+s*(320-a+w)
-            rect(x-w//3,y,x+w//3,y,c)
-        if int(30*math.log(1+t*4))%3==0:
-            x=320+s*(320-a+11)
-            rect(x-2,y,x+2,y,white)
-    for k in range(1,6):
-        x=int(a+(320-a)*k/3)
-        if k==3:
-            for off in [-2,2]: rect(x+off,y,x+off,y,'#ae704c')
-        elif int(6*math.log(1+t*5))%2==0: rect(x,y,x+int(2*t),y,'#8988ab')
-    if 222<=y<233:
-        for x in range(80,567,16): rect(x,y,x+8,y,'#4a4363')
-for x in range(0,640,32):
-    rect(x,277,x+31,289,ink)
-    rect(x,278,x+30,280,'#82779b')
-    poly([x,289,x+10,281,x+22,281,x+12,289],gold)
-im.save('art/road.png')
+def motorway(area):
+    asphalt=['#242042','#252f46','#331944','#412339','#101d32'][area]
+    edge=[pink,blue,'#ff3968','#ff8e30','#30ffaf'][area]
+    paint=[gold,white,'#ff79d7','#ffa52c',blue][area]
+    mark=['#8988ab','#cccce2','#a674bd','#ce9273','#2cdead'][area]
+    for y in range(78,290):
+        t=(y-78)/212
+        a=int(198-190*t)
+        if y>=174:
+            rect(0,y,639,y,'#130f30')
+            for u in range(0,640,16):
+                if y%14<5: rect(u,y,u+7,y,random.choice(['#453569','#2f2043','#74165c']))
+        rect(a,y,639-a,y,asphalt)
+        for k in range(18):
+            x=R(a,639-a)
+            rect(x,y,x+R(0,3),y,shade(asphalt,random.choice([.87,1.1])))
+        if area==1:
+            for x in (a+24,614-a):
+                if R(0,3): rect(x-R(1,12),y,x+R(1,8),y,'#475479')
+        if area==2 and y%23 in (1,2):
+            for x in (a+18,600-a): rect(x,y,x+21,y,edge)
+        if area==3 and y%20<10:
+            for x in (a+8,623-a): rect(x,y,x+8,y,'#864733')
+        if area==4:
+            if int(15*math.log(1+4*t))%2==0 and y%3==0:
+                rect(a,y,639-a,y,'#1c4357')
+            for n in range(-5,6,2):
+                x=int(320+(320-a)*n/6)
+                rect(x,y,x,y,'#164356')
+        for s in [-1,1]:
+            for w,c in [(22,'#464467'),(18,ink),(14,'#8882ad'),(10,'#343252'),(7,edge),(4,ink),(1,paint)]:
+                x=320+s*(320-a+w)
+                rect(x-w//3,y,x+w//3,y,c)
+            if int(30*math.log(1+t*4))%3==0:
+                x=320+s*(320-a+11)
+                rect(x-2,y,x+2,y,white)
+        for k in range(1,6):
+            x=int(a+(320-a)*k/3)
+            if k==3:
+                for off in [-2,2]: rect(x+off,y,x+off,y,paint)
+            elif int(6*math.log(1+t*5))%2==0: rect(x,y,x+int(2*t),y,mark)
+        if 222<=y<233:
+            for x in range(80,567,16): rect(x,y,x+8,y,'#4a4363')
+    for x in range(0,640,32):
+        rect(x,277,x+31,289,ink)
+        rect(x,278,x+30,280,'#82779b')
+        poly([x,289,x+10,281,x+22,281,x+12,289],paint)
+atlas(5,640,290,motorway,'road')
+
 # Slanted two-tone chrome cabinet logo
 begin(300,86)
 for title,w,h,y,colors in [('FAST CARS',268,42,6,['#ffffff','#91ffff','#1784e7','#252466','#639aff','#f3feff']),('EXPLOSIVE FAMILY',266,19,57,['#ffffa3','#ffb623','#ff4c0e','#ff2860'])]:
@@ -507,3 +526,189 @@ def hoods(i):
     for x in (7,14):
         for y in (7,9,11): line([x,y,x+4,y],ink)
 atlas(5,26,18,hoods,'bonnets')
+
+def rival(i):
+    car([11,2,6,10][i])
+    if i==0:
+        rect(11,3,36,9,ink)
+        rect(13,4,22,7,pink)
+        rect(25,4,34,7,blue)
+        rect(17,21,30,25,white)
+        line([6,30,15,32,32,32,42,30],'#a2b4db',2)
+        for x in (13,32): rect(x,26,x+2,35,ink)
+    elif i==1:
+        for x in (0,37):
+            rect(x,11,x+10,39,ink)
+            for n in range(12,37,4):
+                line([x,n,x+5,n+2,x+10,n],'#60577b',2)
+            rect(x+2,18,x+8,25,'#342553')
+            rect(x+3,19,x+7,24,gold)
+        line([11,26,15,34,32,34,36,26],'#e44212',3)
+    elif i==2:
+        rect(6,1,41,25,ink)
+        rect(8,3,39,23,'#6d7990')
+        rect(10,5,37,14,ink)
+        for x in (11,25):
+            poly([x,6,x+11,6,x+8,9,x,11],'#5b6598')
+            rect(x,12,x+10,13,pink)
+        for y in (16,19,22): rect(15,y,32,y+1,ink)
+        for x in (5,39):
+            rect(x,2,x+3,26,ink)
+            rect(x,3,x+1,19,white)
+        for x in range(7,38,6): line([x,31,x+4,35],gold,2)
+    else:
+        for x in (1,38):
+            oval((x,11,x+8,30),ink)
+            oval((x+1,13,x+7,28),blue)
+            oval((x+2,15,x+6,26),'#392e7a')
+            line([x+1,21,x+7,21],white,2)
+            poly([x,29,x+8,29,x+4,39],blue)
+        poly([16,8,24,0,32,8,24,14],ink)
+        line([19,7,24,3,29,7],pink,2)
+atlas(4,48,40,rival,'rivals')
+
+def landmark(i):
+    if i==0:
+        # Twin palms and a burnished coastal sunset.
+        for y in range(-29,30):
+            if y>0 and y%6==0: continue
+            w=int(math.sqrt(29**2-y*y))
+            rect(47-w,51+y,47+w,51+y,gold if y<0 else '#ff5c56')
+        for x,y,direction in [(32,34,1),(74,60,-1)]:
+            line([x+direction*11,137,x,y+14,x,y],ink,5)
+            for k in range(8):
+                a=k*math.pi/4
+                for t in range(28):
+                    u=x+int(math.sin(a)*t)
+                    v=y+int(math.cos(a)*t*.64+.022*t*t)
+                    line([u,v,u+2,v+R(2,7)],ink,2)
+    elif i==1:
+        rect(31,39,69,139,ink)
+        poly([27,45,50,4,73,45],'#251838')
+        line([30,42,50,5,67,42],gold,2)
+        for x in range(35,70,7): rect(x,79,x+2,135,'#876347')
+        for y in (35,42,77,111): rect(29,y,71,y+2,'#c69a72')
+        oval((34,44,66,76),gold)
+        oval((37,47,63,73),'#fae5b6')
+        for a in range(12):
+            x,y=int(50+12*math.cos(.524*a)),int(60+12*math.sin(.524*a))
+            rect(x,y,x+1,y+1,ink)
+        line([42,57,50,60,55,51],ink,2)
+        line([50,0,50,16],white)
+    elif i==2:
+        for y in range(9,139):
+            w=round(1+(y/24)**2)
+            for x in (51-w,51+w): rect(x-1,y,x+1,y,white if y%22<7 else '#fc2947')
+            if y%8==0:
+                line([51-w,y,51+w,y],pink)
+                line([51-w,y,51+w,y+8],'#fb543a')
+        for y,w in [(42,12),(79,22)]:
+            rect(51-w,y,51+w,y+10,ink)
+            rect(51-w,y+2,51+w,y+4,blue)
+            rect(51-w,y+7,51+w,y+9,pink)
+        rect(50,2,52,11,pink)
+    elif i==3:
+        for x in (27,69): rect(x,73,x+5,138,ink)
+        poly([1,60,50,26,99,60,50,94],ink)
+        poly([5,60,50,29,95,60,50,91],gold)
+        poly([10,60,50,34,90,60,50,86],'#ca1244')
+        d.text((50,61),'777',font=ImageFont.truetype('art/font.ttf',25),fill=white,anchor='mm')
+        for x in range(13,90,6):
+            for sign in (-1,1):
+                y=round(60+sign*(29-.65*abs(50-x)))
+                oval((x-1,y-1,x+1,y+1),white)
+        for angle in range(8):
+            line([50,26,50+16*math.cos(angle*.785),26+16*math.sin(angle*.785)],gold,2)
+    else:
+        for x in range(12,95,12):
+            line([x,139,x,96,50,53],blue,2)
+        for w,c in [(47,ink),(43,'#34ffbf'),(40,ink),(33,'#257792'),(30,ink)]:
+            poly([50-w,55,50,55-w,50+w,55,50,55+w],c)
+        poly([25,45,46,53,44,60,33,56],pink)
+        poly([75,45,54,53,56,60,67,56],pink)
+        for x in range(42,62,5): rect(x,66,x+2,71,blue)
+atlas(5,100,140,landmark,'landmarks')
+
+def portrait(i):
+    shade_skin='#b6443a'
+    skin='#fa904b'
+    sun='#ffd28b'
+    if i==0:
+        # Tin, quarter turn, visor glint and steel shoulder.
+        poly([1,100,5,81,17,71,40,64,43,33,85,53,85,70,117,85,124,103],ink)
+        poly([7,100,10,84,26,74,50,66,74,69,105,82,118,102],shade_skin)
+        poly([9,97,12,83,26,75,44,73,69,86,74,100],skin)
+        poly([29,70,38,65,65,88,89,72,100,80,82,102,47,103],ink)
+        line([39,69,59,88,75,89,86,77],'#3f325a',4)
+        poly([38,44,36,23,46,10,59,5,78,6,92,17,97,32,94,43,98,51,90,69,79,77,57,72,44,61],ink)
+        poly([40,43,39,24,48,13,60,8,76,9,89,18,94,32,90,45,95,51,87,67,79,73,58,69,45,56],shade_skin)
+        poly([45,28,53,15,66,9,78,11,90,22,93,32,85,44,94,50,88,63,78,68,63,63,58,47],skin)
+        line([49,24,55,16,64,13,75,13],sun,4)
+        line([42,29,67,38,94,32],ink,6)
+        poly([50,32,73,34,77,45,68,50,55,46,82,36,97,30,94,44,84,46,78,39],ink)
+        poly([54,35,72,38,67,46,58,43],pink)
+        poly([83,37,93,34,91,41,85,42],pink)
+        line([59,41,67,37],white,2)
+        line([79,41,84,50,77,51],shade_skin,3)
+        poly([65,56,88,53,83,61,72,61],ink)
+        line([69,57,85,55],white,2)
+        for r,c in [(25,ink),(22,'#545081'),(18,'#a7b8e4'),(13,ink),(10,'#233055'),(6,blue)]:
+            oval((100-r,91-r,100+r,91+r),c)
+        line([82,84,88,75,98,72],white,3)
+        line([39,26,39,20,47,11,59,6],blue,2)
+    elif i==1:
+        # Michelle, sweeping purple hair and gold racing jacket.
+        poly([10,103,14,83,30,70,52,67,85,58,115,79,124,104],ink)
+        poly([14,103,18,83,50,69,91,66,117,90,121,103],gold)
+        poly([0,63,14,45,7,50,27,18,50,6,86,15,101,41,95,61,126,72,83,84,48,64,24,77],ink)
+        poly([4,58,29,30,46,22,70,38,23,67,30,54],'#5921af')
+        poly([33,41,39,21,59,12,81,27,83,45,71,68,72,78,50,91,39,76,45,67],ink)
+        poly([36,40,41,24,58,16,77,25,82,42,67,65,69,77,52,86,42,76,48,67],shade_skin)
+        poly([42,36,48,27,64,24,74,37,64,48,69,52,59,63,50,66,42,59],sun)
+        poly([24,35,31,14,51,4,80,7,93,18,108,36,97,35,103,57,119,65,90,63,76,50,72,32,56,26,40,32],ink)
+        poly([27,31,36,14,56,6,78,9,95,25,83,20,97,39,95,50,109,61,84,55,75,32,58,23,42,29],'#7722cb')
+        line([37,23,48,13,62,10,78,14,88,21],pink,4)
+        line([44,15,60,8,73,11],blue,2)
+        line([38,37,49,39,72,35,82,30],ink,7)
+        for x in [39,55]:
+            poly([x,34,x+16,33,x+11,46,x+2,45],ink)
+            poly([x+2,36,x+12,35,x+9,42,x+4,42],'#038dce')
+            line([x+4,41,x+10,36],blue,2)
+        line([46,55,55,56,61,52],pink,3)
+        line([46,54,53,54,57,53],white)
+        line([78,41,81,52,77,58],gold,2)
+        line([31,75,46,96,49,103],white,4)
+        line([49,102,72,74,98,69],ink,4)
+        for x in range(80,110,9): rect(x,88,x+4,92,ink)
+    elif i==2:
+        for flip in range(2):
+            for x in range(4,50,8):
+                line([x,88,x,56,x+20,36],blue,2)
+            poly([5,20,30,24,41,13,65,8,65,96,36,84,21,64],ink)
+            poly([8,25,32,30,43,15,65,11,65,27,41,30,30,46,17,44],'#66679c')
+            poly([18,32,40,34,60,50,60,63,29,54],pink)
+            poly([25,38,38,40,54,52,34,49],white)
+            line([20,60,35,69,56,71,64,62],'#6897ba',6)
+            for x in (39,47,55,63):
+                poly([x,72,x+6,72,x+3,88],blue)
+            line([30,28,40,13,61,9],white,2)
+            im.paste(im.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+        line([64,19,64,39],pink,4)
+    else:
+        poly([2,96,23,65,68,61,113,96,89,91,77,103,41,103,34,89],pink)
+        oval((35,56,91,114),ink)
+        oval((39,62,88,108),'#2760d2')
+        for r,c in [(36,ink),(33,shade_skin),(29,sun)]:
+            oval((63-r,40-r,63+r,40+r),c)
+        line([58,16,70,6,59,4,55,9],ink,4)
+        rect(28,28,99,45,ink)
+        for x in (47,79):
+            oval((x-15,23,x+15,51),ink)
+            oval((x-11,26,x+11,47),'#1781c5')
+            line([x-7,39,x+2,29],blue,4)
+            rect(x+3,31,x+6,34,white)
+        poly([51,56,75,56,68,65,59,65],ink)
+        rect(60,61,68,64,pink)
+        rect(61,56,65,59,white)
+        poly([64,75,68,84,80,84,71,91,74,101,64,94,54,101,57,91,48,84,60,84],gold)
+atlas(4,128,104,portrait,'cast')
