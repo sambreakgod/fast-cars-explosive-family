@@ -1,4 +1,11 @@
-# Beta test checklist
+# Release candidate test checklist
+
+- Run tools/web.sh to include tests/release.gd for simulated gamepad input, transfer integrity, undo, tankers, finishers, the Phantom unlock and the idle display.
+- Serve build/web on localhost port 3000. Run python tests/transfer.py with Chromium and Playwright to download, replace and undo a profile.
+- On Windows x64 extract the ZIP and start the EXE. On Android install the signed test APK. Check audio, overlays, pause/resume, persistence and safe areas on physical hardware.
+- Exercise mapped Xbox, PlayStation and generic pads on native and web builds. Disconnect during fire, reconnect and resume. Verify trigger release and stick dead zones.
+- Verify the five gallery unlocks, all three customisation slots after restart, the first Phantom reward and subsequent rematches. Repeat with reduced effects.
+- Review the trailer opening and closing titles, audio fades and all eight screenshots before distribution.
 
 Run from the project root after importing in Godot. The test runner uses an isolated temporary data directory under build. It never writes the player's save.
 

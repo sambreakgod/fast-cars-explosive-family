@@ -126,7 +126,9 @@ func roadside():
 		box(at.x-3,at.y,6,26,INK)
 		box(at.x-2,at.y,2,24,GREY)
 		var frame = 6 if signpost.broken else (i%3)*2+int(age*5)%2
-		draw_set_transform(at,0,Vector2(-1 if i>=3 else 1,1))
+		var fall = clampf((age-signpost.get("fall",age))*2.8,0,1) if not p.lite else 0.0
+		var sign_side = -1 if i>=3 else 1
+		draw_set_transform(at+Vector2(12*fall*sign_side,23*fall*fall),fall*1.2*sign_side,Vector2(sign_side,1))
 		sprite(SIGNS,frame,40,24,Vector2.ZERO,z)
 		draw_set_transform(Vector2.ZERO)
 		if signpost.broken and not p.lite:
@@ -161,12 +163,12 @@ func boss_finish():
 		sprite(BLAST,clampi(int(t*10)-1,0,8),64,64,at+Vector2(48*side,0),2.4)
 		debris(at,t*.85,side,1.55)
 	draw_set_transform(at+Vector2(0,-26*sin(t*PI)),t*t*PI)
-	sprite(CARS,10+fallen,48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
+	sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+fallen,48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
 	draw_set_transform(Vector2.ZERO)
 	if t>.24: sprite(BLAST,mini(8,int((t-.24)*12)),64,64,at,2.6)
 	box(0,38,640,38,INK)
 	box(0,244,640,45,INK)
-	label(BOSS[fallen]+"   /   +3000",320,64,15,ICE,true)
+	label(("Phantom" if mode==SECRET else BOSS[fallen])+"   /   +3000",320,64,15,ICE,true)
 	ribbon("Counter KO!" if rush_break else FINISH[fallen],320,263,20,YELLOW)
 
 func reaction_card():

@@ -4,7 +4,29 @@ A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched to
 
 ![Title illustration](art/title.png)
 
-## Beta 6 · Family Business
+## Definitive Edition · 1.0 RC1
+
+Finish a wave on a streak of three or more to trigger slow motion with full effects enabled. Watch for explosive tankers from wave four in Story and Endless. Knock down six roadside signs in a single wave to unlock the Phantom duel in **Garage → Style → Art Gallery**. The first victory pays 200 coins. Style also lets you change hair, eyewear and cybernetic arms. Reach each city or collect its boss print to reveal its poster.
+
+The studio animation leads into the title screen. After 24 idle seconds the cabinet starts cycling through animated artwork. Press a button to return.
+
+### Gamepad
+
+Use the D-pad in menus, A/Cross to select and B/Circle to go back. Move with the left stick and aim with the right. Hold RT/R2 or A/Cross to fire, cycle ammunition with the shoulder buttons, collect at the reticle with X/Square and activate Family First with Y/Triangle. Start/Options pauses. Disconnecting the active pad pauses gameplay. Browser support varies by gamepad mapping.
+
+### Move a save
+
+In **Settings → Saves**, choose **Export**. Keep the downloaded text file on web or save the copied code on native platforms. On the other device choose **Paste → Review**, verify the wave and coins, then **Replace**. **Review undo** lets you restore the profile from before the last import. Transfers include settings. The checksum detects corruption. The code is unencrypted, so keep it private.
+
+### Native test builds and press kit
+
+Extract the Windows x64 ZIP and keep FastCars.exe beside FastCars.pck. The executable is unsigned. The Android APK uses a local test key for sideloading on ARM64 or x86-64 devices. Different builds signed with different keys cannot update each other. Export your save before uninstalling.
+
+To rebuild on Linux, install the standard Godot 4.7.2 export templates, a JDK, Android SDK platform and build tools, OpenSSL and zip/unzip. Configure the SDK and Java paths in Godot, set ANDROID_HOME and run tools/web.sh followed by tools/native.sh. Keep the test key under the local data directory private. Use separate production signing for any public release.
+
+Run tools/reel.sh with a display and FFmpeg to create build/FastCars-Press.zip. It includes the cover, eight screenshots and a 24-second trailer rendered from scripted scenes with a music overlay.
+
+## Family Business
 
 Select **Learn to play** for a three-step practice session. Hit the marked rival, switch to Fat Freddie to take out a pair, then activate Family First. Practice does not affect scores, coins or story progress. The first three story waves have lighter traffic.
 
@@ -16,7 +38,7 @@ Open **Challenges → Boss Rush / Missions / More** for the following options.
 - **Ammo guide** animates all eight delivery types. Tap a portrait to preview the shot.
 - **Collection** shows 15 original side-view designs. Destroy each of the ten regular rivals and five bosses to reveal them. Boss prints include a skyline and battle rig. The collection is also accessible from the Garage. Unlock the Ghost suit and collect all five boss prints for the Viper suit.
 
-Existing saves retain progress, purchases and audio preferences. The collection and precision mission start tracking new hits with this release. Lifetime kills count toward the first mission.
+Existing saves retain progress, purchases and audio preferences. The collection and precision mission track hits from Beta 6 onward. Lifetime kills count toward the first mission.
 
 Use **Settings → Touch + FX** to increase touch target sizes, change drag speed or disable dynamic lighting. Reduced effects also disables the helicopter and searchlight. Character voices remain optional and use offline speech synthesis.
 

@@ -7,7 +7,8 @@ const PATH = "user://family-v1.json"
 const TITLES = ["First Delivery","Daddy Issues","Responsible Parent","Family Reunion","Child Benefits","No Claims Bonus","Artificial Idiocy","World's Okayest Dad"]
 var defaults = {"version":1,"wave":1,"best":1,"coins":0,"earned":0,"kills":0,"outfit":0,"clean":true,
 	"cars":0,"tasks":0,"perfect":0,"rush_best":0,"week":0,"weekly_best":0,"weekly_won":false,
-	"large":false,"sensitivity":1,"lights":true,"music_level":7,"fx_level":7,"voice_level":0,
+	"large":false,"sensitivity":1,"lights":true,"hair":0,"shades":0,"arm":0,"secret":false,"phantom":false,"phantom_best":0,
+	"music_level":7,"fx_level":7,"voice_level":0,
 	"difficulty":1,"daily_day":0,"daily_best":0,"medal":0,"daily_gold":false,
 	"stars":[], "lite":false, "up":[0,0,0,0,0,0,0],"scores":[0,0,0,0,0],"awards":[],"sound":true,"assist":true,"crt":false}
 var data = defaults.duplicate(true)
@@ -32,7 +33,9 @@ func load_save():
 	var parser = JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(PATH)) != OK or not parser.data is Dictionary:
 		return
-	var raw = parser.data
+	apply_data(parser.data)
+
+func apply_data(raw):
 	if raw.get("version") != 1:
 		return
 	for key in defaults:
@@ -54,6 +57,7 @@ func load_save():
 	data.best = clampi(data.best,data.wave,51)
 	for key in ["music_level","fx_level","voice_level"]:
 		data[key] = mini(data[key],10)
+	for key in ["hair","shades","arm"]: data[key] = mini(2,data[key])
 	data.sensitivity = mini(data.sensitivity,2)
 	data.cars &= 32767
 	data.tasks &= 15
@@ -83,6 +87,9 @@ func save():
 	var file = FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))
+		file.flush()
+		return file.get_error()==OK
+	return false
 
 func award(i):
 	if TITLES[i] not in data.awards:
@@ -96,3 +103,36 @@ func earn(amount):
 	data.earned += amount
 	if data.earned >= 10000:
 		award(4)
+
+# The digest detects accidental damage. Backups contain JSON, never objects.
+func transfer_code():
+	var body = Marshalls.utf8_to_base64(JSON.stringify(data))
+	return "FCE1."+body+"."+body.sha256_text().left(16)
+
+func inspect_code(text):
+	if text.length()>16000: return null
+	var parts = text.strip_edges().split(".")
+	if parts.size()!=3 or parts[0]!="FCE1" or parts[1].sha256_text().left(16)!=parts[2]: return null
+	var parser = JSON.new()
+	if parser.parse(Marshalls.base64_to_utf8(parts[1]))!=OK: return null
+	var raw = parser.data
+	if not raw is Dictionary or raw.get("version")!=1: return null
+	var trial = get_script().new()
+	trial.apply_data(raw)
+	# Reject malformed fields instead of silently resetting part of a profile.
+	if trial.transfer_code()!=text.strip_edges(): return null
+	return trial.data
+
+func restore(checked):
+	if checked==null: return false
+	var backup = FileAccess.open("user://before-import.txt",FileAccess.WRITE)
+	if not backup: return false
+	backup.store_string(transfer_code())
+	backup.flush()
+	if backup.get_error()!=OK: return false
+	backup.close()
+	var previous = data
+	data = checked.duplicate(true)
+	if save(): return true
+	data = previous
+	return false

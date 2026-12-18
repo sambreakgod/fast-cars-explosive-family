@@ -169,12 +169,16 @@ func garage():
 	var hints = ["Throw damage","Shots per sec","Blast size","Flight speed","Ammo slots","Charge rate","Defence"][index]
 	label(garage_note if clock<note_timer else hints+"   %d / 5"%p.up[index],235,322,10,ICE)
 	button("collection","Collection",302,4,183,34)
+	button("wardrobe","Style",23,325,184,31)
 	button(garage_from,"Back",481,302,137,34)
 
 func results():
 	box(0,0,640,360,INK)
 	draw_texture_rect_region(CITY,Rect2(0,0,640,150),Rect2(area*680+20,0,640,150))
 	box(0,0,640,150,Color("13062496"))
+	if screen=="win" or victory:
+		for side in [-1,1]:
+			sprite(HERO,p.outfit*8+5+int(clock*5)%3,80,86,Vector2(320+side*262,184+sin(clock*6)*5),1.28)
 	if not p.lite:
 		for side in [-1,1]:
 			var t = fposmod(page_age+side*.21,1.2)
@@ -187,6 +191,7 @@ func results():
 	var title = "Wave %02d clear!"%wave
 	if screen=="win": title = "Humanity wins!"
 	elif mode==DAILY: title = "Daily / "+MEDALS[rating]
+	elif mode==SECRET: title = "Phantom down!"
 	elif mode==WEEKLY: title = "Weekly won!" if victory else "Goal missed"
 	elif mode==RUSH: title = "Rush champion!" if victory else "Boss %d down!"%(area+1)
 	label(title,320,40,26,YELLOW,true)
@@ -208,7 +213,7 @@ func results():
 	label("Total   %08d"%score,142,250,13,YELLOW)
 	label("+%d coins"%coins_gained,386,250,12,ICE)
 	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
-	if mode in [DAILY,WEEKLY] or (mode==RUSH and victory):
+	if mode in [DAILY,WEEKLY,SECRET] or (mode==RUSH and victory):
 		button("retry","Retry",41,302,180,36)
 	elif screen=="win" or replay:
 		button("map","City map",41,302,180,36)
