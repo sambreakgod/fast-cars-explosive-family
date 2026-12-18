@@ -1,7 +1,34 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range"]
+const SURVIVAL = 13
+const RANGE_MODE = 14
+const Powers = preload("res://scripts/powers.gd")
+var powers = Powers.new()
+var fields = []
+var real_profile = null
+var specimen = 0
+
+func weapon(slot):
+	if slot in [0,7] or mode in [TRAIN,DAILY,WEEKLY]: return slot
+	return slot+8 if mode==RANGE_MODE or p.gear & (1<<(slot-1)) else slot
+
+func ammo_name(slot):
+	var id = weapon(slot)
+	return Powers.NAMES[id-9] if id>=9 else AMMO[id]
+
+func stopwatch(seconds):
+	return "%02d:%02d"%[int(seconds)/60,int(seconds)%60]
+
+func restore_player():
+	if real_profile!=null:
+		profile = real_profile
+		p = profile.data
+		real_profile = null
+		notices.clear()
+		dirty = false
+
 const ARENA = 12
 const TITANS = ["The Mothertrucker","Carzilla","The Undertaker","Karen in a Caravan"]
 const RIG_ART = preload("res://art/carnage.png")
@@ -177,6 +204,7 @@ func _notification(what):
 		profile.save()
 
 func change(page):
+	if page in ["menu","lab"]: restore_player()
 	if page=="drive" and mode==DUO:
 		patrol.seats(Input.get_connected_joypads())
 		pad_move = 0
@@ -204,7 +232,10 @@ func refresh_daily():
 func level(i):
 	if mode in [DAILY,WEEKLY,TRAIN]: return 0
 	var n = p.up[i]
-	return n * (1.0 - .08*(n-1))
+	var extra = 0
+	if mode==SURVIVAL and i in [1,2,3,5]:
+		extra = mini(8,powers.perk[[1,2,3,5].find(i)])
+	return n * (1.0 - .08*(n-1))+extra
 
 func max_hp():
 	return 100+roundi(10*level(6))
@@ -216,7 +247,15 @@ func notify_unlock(title):
 func start(index,selected=0):
 	if selected<0 or selected>mini(50,p.best): return
 	replay = index==0 and selected>0 and selected!=p.wave
+	restore_player()
 	mode = index
+	if mode==RANGE_MODE:
+		real_profile = profile
+		profile = real_profile.get_script().new()
+		profile.sandbox = true
+		profile.data = p.duplicate(true)
+		p = profile.data
+	powers.reset()
 	wave = (selected if selected else p.wave) if mode==0 else 1
 	if mode==DAILY:
 		refresh_daily()
@@ -239,6 +278,7 @@ func start(index,selected=0):
 func begin_wave():
 	change("drive")
 	patrol.begin()
+	fields.clear()
 	reel = Reel.new()
 	graveyard.clear()
 	spans.clear()
@@ -315,6 +355,17 @@ func begin_wave():
 	for i in range(1,8):
 		var reward = [0,3,2,2,3,2,2,int(wave%5==0)][i]
 		stock[i] = mini(stock[i]+reward,capacity(i))
+	if mode in [SURVIVAL,RANGE_MODE]:
+		next_spawn = INF
+		remaining = 0
+		if mode==RANGE_MODE:
+			stock.fill(-1)
+			ammo = specimen+1
+			next_civ = INF
+			next_walk = INF
+			announce("Firing range / "+ammo_name(ammo))
+		else: announce("Survival / No repairs")
+		return
 	if mode==TRAIN:
 		stock = [-1,0,9,0,0,0,0,0]
 		remaining = 0
@@ -387,6 +438,8 @@ func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
 func best_score():
+	if mode==SURVIVAL: return p.survival_best
+	if mode==RANGE_MODE: return 0
 	if mode==ARENA: return p.arena_best
 	if street(): return p.street_best[mode-PURSUIT]
 	if mode==SECRET: return p.phantom_best
@@ -397,8 +450,9 @@ func best_score():
 
 func points(n):
 	score += n
-	if mode==TRAIN: return
-	if mode==ARENA: p.arena_best = maxi(score,p.arena_best)
+	if mode in [TRAIN,RANGE_MODE]: return
+	if mode==SURVIVAL: p.survival_best = maxi(score,p.survival_best)
+	elif mode==ARENA: p.arena_best = maxi(score,p.arena_best)
 	elif street(): p.street_best[mode-PURSUIT] = maxi(score,best_score())
 	elif mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
 	elif mode==RUSH: p.rush_best = maxi(p.rush_best,score)
@@ -419,7 +473,7 @@ func activate():
 func pick(i):
 	if stock[i]!=0:
 		ammo = i
-		announce(AMMO[i])
+		announce(ammo_name(i))
 	else:
 		announce("Empty!")
 
@@ -427,7 +481,7 @@ func release_point():
 	return Vector2(tin+21,222)
 
 func flight_time(dest):
-	if ammo==4: return .075
+	if weapon(ammo)==4: return .075
 	return (.15+dest.distance_to(release_point())/1100)/(1+.17*level(3))
 
 func arc_position(shot,t):
@@ -476,20 +530,27 @@ func fire():
 	var origin = release_point()
 	var dest = target()
 	var flight = flight_time(dest)
-	for side in ([-1,1] if ammo==1 else [0]):
+	for side in ([-1,1] if weapon(ammo)==1 else [0]):
 		var end = dest+Vector2(side*(22+.1*(dest.y-80)),0)
-		shots.append({"from":origin,"end":end,"life":0.0,"time":flight,"id":ammo,"stick":null,"jumps":3 if ammo==6 else 0})
-	sound.fx(ammo)
-	if ammo==1:
+		shots.append({"from":origin,"end":end,"life":0.0,"time":flight,"id":weapon(ammo),"stick":null,"jumps":3 if weapon(ammo)==6 else 0})
+	var id = weapon(ammo)
+	if id>=9 and mode!=RANGE_MODE and p.lab_used!=63:
+		p.lab_used |= 1<<(id-9)
+		dirty = true
+		if p.lab_used==63: profile.award(9)
+	sound.fx(id+8 if id>=9 else id)
+	if id==1:
 		say(1,1)
 	elif quote_time<=0 and randf()<.085:
 		say(0,[0,1,2,4].pick_random())
 	if stock[ammo]>0:
 		stock[ammo]-=1
-	ammo = 0
+	if mode!=RANGE_MODE: ammo = 0
 	cooldown = .8/(1+.15*level(1))*(.5 if frenzy>0 else .6 if turbo>0 else 1.0)
 
 func radius(i):
+	if i>=9:
+		return ([100,116,84,119,78,161][i-9]+8*p.lab_up[i-9])*(1.2 if frenzy>0 else 1.0)
 	return [36,32,76,53,32,72,37,900][i]*(1+.085*level(2))*(1.35 if frenzy>0 else 1.0)
 
 func hostile(c):
@@ -634,10 +695,13 @@ func traffic(dt):
 		if c.boss:
 			boss_move(c,dt)
 		c.lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
-		c.y+=dt*c.speed*(2.25 if c.boost>0 else 1.0)*(.74 if frenzy>0 and hostile(c) else 1.0)*(.68+.0042*(c.y-80))
+		c.y+=dt*c.speed*(.28 if c.get("dance",0)>age else 1.0)*(2.25 if c.boost>0 else 1.0)*(.74 if frenzy>0 and hostile(c) else 1.0)*(.68+.0042*(c.y-80))
 		c.pos = Vector2(lane_x(c.lane,c.y),c.y)
 		if street(): patrol.intercept(self,c)
 		if c.y>=277:
+			if mode==RANGE_MODE:
+				cars.erase(c)
+				continue
 			cars.erase(c)
 			if hostile(c):
 				escaped = true
@@ -740,6 +804,8 @@ func boss_move(c,dt):
 	if c.attack==7: c.return_lane = c.lane
 
 func add_drop(pos,kind):
+	if mode==RANGE_MODE: return
+	if mode==SURVIVAL and kind==0: kind = 1
 	if drops.size()>=4: return
 	drops.append({"pos":pos.clamp(Vector2(24,98),Vector2(616,228)),"kind":kind,"life":0.0})
 
@@ -752,6 +818,7 @@ func collect(pos):
 
 func claim_drop(i):
 	var item = drops.pop_at(i)
+	if mode==SURVIVAL and item.kind==0: item.kind = 1
 	match item.kind:
 		0:
 			hp = mini(max_hp(),hp+12)
@@ -763,7 +830,7 @@ func claim_drop(i):
 		_:
 			var id = item.kind-1
 			stock[id] = mini(stock[id]+1,capacity(id))
-			pop(item.pos,"+ "+AMMO[id])
+			pop(item.pos,"+ "+ammo_name(id))
 	sound.fx(9)
 
 func update_extras(dt):
@@ -814,9 +881,15 @@ func nearest(pos,limit):
 func projectiles(dt):
 	for s in shots.duplicate():
 		s.life+=dt
+		if s.has("lock"): s.end = s.lock.pos
 		if s.stick!=null:
 			s.end = s.stick.pos
 		if s.life<s.time: continue
+		if s.id>=9:
+			shots.erase(s)
+			powers.deploy(self,s.end,s.id)
+			if hp<=0: return
+			continue
 		if s.id==3 and s.stick==null:
 			s.stick = nearest(s.end,43)
 			if s.stick!=null:
@@ -902,7 +975,7 @@ func explode(pos,id,rescue=true,bridge=false):
 	var chain = 0
 	var secondary = 0
 	var size = 78 if bridge else radius(id)
-	var damage = (3.0 if id in [2,3] else 1.0)+.32*level(0)
+	var damage = (3.0 if id in [2,3,10] else 2.0 if id==9 else 1.0)+.32*level(0)
 	burst(pos,minf(size,104),id if rescue else -1)
 	while todo.size()>0:
 		var blast = todo.pop_front()
@@ -923,6 +996,8 @@ func explode(pos,id,rescue=true,bridge=false):
 				effects.append({"pos":c.pos,"life":0.0,"size":0,"text":"","baby":8})
 				say(1,[0,2,3,5].pick_random())
 				if hp<=0: return
+				continue
+			if id in [11,13] and chain==0:
 				continue
 			if id==5 and chain==0:
 				c.stun = 3.5
@@ -976,6 +1051,8 @@ func explode(pos,id,rescue=true,bridge=false):
 			if p.kills==100: profile.award(1)
 			if c.boss:
 				boss_car = null
+				p.boss_wins+=1
+				if p.boss_wins==10: profile.award(10)
 				fallen = c.kind-10
 				knockout = .95 if not p.lite else .32
 				reaction = .9
@@ -1007,9 +1084,12 @@ func explode(pos,id,rescue=true,bridge=false):
 				add_drop(c.pos,item)
 		chain+=1
 
+	if kills>p.best_chain and mode!=RANGE_MODE:
+		p.best_chain = kills
+		if kills>=5 and not "Pileup pro" in p.awards: profile.award(8)
 	if kills>0:
 		reel.mark(self,100 if knockout>0 else kills,"Boss knockout" if knockout>0 else "%d car pileup"%kills if kills>1 else "Wreck of the wave")
-	if kills>0 and not p.lite and mode!=TRAIN and knockout<=0 and remaining==0 and not boss_pending and combo>=3 and not cars.any(func(car):return car.kind<CIV):
+	if kills>0 and not p.lite and mode not in [TRAIN,RANGE_MODE,SURVIVAL] and knockout<=0 and remaining==0 and not boss_pending and combo>=3 and not cars.any(func(car):return car.kind<CIV):
 		slow_finish = .72
 		last_hit = pos
 	if kills>=10 and secondary>0: profile.award(3)
@@ -1091,7 +1171,7 @@ func _process(dt):
 			notice_time = 2.3
 	var paused = screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
-	var track = 7 if frenzy>0 else 6 if wave%5==0 else 8 if street() else area+1
+	var track = 7 if frenzy>0 else 6 if (boss_car!=null if mode==SURVIVAL else wave%5==0) else 8 if street() else area+1
 	sound.music(track if racing else 0,dt,screen=="pause")
 	queue_redraw()
 	if screen!="drive": return
@@ -1140,8 +1220,16 @@ func _process(dt):
 	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
 	last_tin = tin
 	update_extras(dt)
+	if mode==SURVIVAL: powers.survival(self)
+	if mode==RANGE_MODE and age>=powers.incoming:
+		powers.incoming = age+3.7
+		for lane in [1,2,3,4]:
+			var dummy = spawn(2,lane,116+18*(lane%2))
+			dummy.speed = 16
 	if street(): patrol.tick(self,dt)
 	traffic(dt)
+	if screen!="drive": return
+	powers.tick(self,dt)
 	if screen!="drive": return
 	collapse()
 	if screen!="drive": return
@@ -1150,7 +1238,7 @@ func _process(dt):
 	for i in range(effects.size()-1,-1,-1):
 		effects[i].life+=dt
 		if effects[i].life>1.32: effects.remove_at(i)
-	if mode!=TRAIN and screen=="drive" and not boss_pending and remaining==0 and not cars.any(func(c): return c.kind<CIV):
+	if mode not in [TRAIN,RANGE_MODE,SURVIVAL] and fields.is_empty() and screen=="drive" and not boss_pending and remaining==0 and not cars.any(func(c): return c.kind<CIV):
 		ending = true
 		if shots.is_empty():
 			clear_delay+=dt

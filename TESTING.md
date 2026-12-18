@@ -1,3 +1,10 @@
+# Babygeddon checks
+
+- Run tools/web.sh for the full suite including tests/lab.gd. The 45 lab checks exercise migration, all six launches, effect timing, range isolation, upgrades, no repairs, minute rewards, boss arrival, achievements and costume persistence.
+- Serve build/web on port 3000 and run python tests/lab.py. Check title, Career, Baby Lab, firing range and Survival in Chromium. Run tests/browser.py and tests/transfer.py for desktop, mobile emulation and backups.
+- On physical devices, equip all six babies. Confirm pointer, touch, keyboard and gamepad selections. Compare Midnight and classic sprites after relaunch. Try firing beside civilians with delayed and homing attacks.
+- Survive three minutes with overlapping fields, record frame times and check speaker levels. Confirm no free repairs at a minute boundary, no score farming in the range, and the next run starts with zero perks.
+
 # Maximum Carnage checks
 
 - Run tools/web.sh for 37 additional checks in tests/carnage.gd. These cover old backup import, both stages of bridge collapse, replay isolation, attack warnings, four boss victories and medal persistence.

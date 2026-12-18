@@ -2,7 +2,7 @@ extends RefCounted
 
 # Hold only the last second and the best moment of this wave. No GPU readback.
 const RATE = 20.0
-const FIELDS = ["age","clock","cars","shots","effects","wrecks","signs","spans","drops",
+const FIELDS = ["age","clock","cars","shots","fields","effects","wrecks","signs","spans","drops",
 	"tin","ammo","walk_time","throw_time","flash","hit_timer","impact_at","frenzy","knockout","fallen","rush_break"]
 var history = []
 var clip = []

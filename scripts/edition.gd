@@ -150,7 +150,7 @@ func wardrobe():
 	var at = Vector2(151,185)
 	var pose = int(clock*3)%2
 	halo(at,3.4,Color(PINK,.75))
-	sprite(HERO,p.outfit*8+pose,80,86,at,2.48)
+	sprite(hero_sheet(),hero_index()+pose,80,86,at,2.48)
 	trim(pose,at,2.48)
 	for i in 3:
 		button(STYLE[i],["Hair","Shades","Arm"][i]+" / "+OPTIONS[i][p[STYLE[i]]],270,90+i*47,300,39)
