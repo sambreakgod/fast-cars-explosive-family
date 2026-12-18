@@ -1,4 +1,4 @@
-extends "res://scripts/club.gd"
+extends "res://scripts/edition.gd"
 
 const LEVELS = ["music_level","fx_level","voice_level"]
 
@@ -21,7 +21,7 @@ func title_screen():
 		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("BETA  6.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("1.0 RC1    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 	button("train","Learn to play",438,306,189,39)
 
@@ -29,6 +29,9 @@ func menus():
 	match screen:
 		"menu": title_screen()
 		"club": club()
+		"backup": backup_screen()
+		"gallery": gallery()
+		"wardrobe": wardrobe()
 		"missions": missions()
 		"weapons": weapons()
 		"controls": controls()
@@ -51,7 +54,10 @@ func menus():
 				button("resume","Resume",210,168)
 				button("retry","Restart",210,207)
 			else:
-				label("The family lives to drive another day.",320,132,14,WHITE,true)
+				sprite(REACTIONS,0,128,104,Vector2(96,168+sin(clock*4)*5),1.18)
+				sprite(CAST,2,128,104,Vector2(544,168-sin(clock*4)*5),1.18)
+				label("The family lives to drive another day.",320,132,12,WHITE,true)
+				label("Wave %02d   /   %d wrecks"%[wave,p.kills-wave_kills],320,159,12,YELLOW,true)
 				button("retry","Play again",210,186)
 			button("menu","Main menu",210,254)
 			if screen=="pause": button("mixer","Audio mixer",210,293)
@@ -76,6 +82,13 @@ func menus():
 			button("fullscreen","Fullscreen",103,237,231,36)
 			button("menu","Back",210,292)
 			button("controls","Touch + FX",344,237,223,36)
+			button("backup","Saves",449,289,144,36)
+			button("padhelp","Gamepad",47,289,144,36)
+		"padhelp":
+			heading("Controller")
+			for i in 6:
+				label(["D-pad   /   Browse menus","Left stick   /   Move      Right stick   /   Aim","A or RT   /   Fire       X   /   Grab crate","LB and RB   /   Change delivery","Y   /   Family First","Start   /   Pause      B   /   Back"][i],320,100+i*33,13,ICE if i%2 else WHITE,true)
+			button("settings","Back",210,297,220,38)
 		"mixer":
 			heading("Audio mixer")
 			button("sound","Master   "+("ON" if p.sound else "OFF"),188,68,264,33)
@@ -156,6 +169,17 @@ func select(id):
 		else: sound.fx(12)
 	else:
 		match id:
+			"export_save","paste_save","check_save","undo_save","apply_save": transfer(id)
+			"hair","shades","arm":
+				p[id] = (p[id]+1)%3
+				cursor = STYLE.find(id)
+				profile.save()
+			"artprev","artnext":
+				poster = posmod(poster+(1 if id=="artnext" else -1),5)
+				cursor = int(id=="artnext")
+			"hidden":
+				if p.secret: start(SECRET)
+				else: sound.fx(12)
 			"train": start(TRAIN)
 			"rush": start(RUSH)
 			"weekly": start(WEEKLY)
@@ -186,7 +210,7 @@ func select(id):
 				change(id)
 			"fullscreen": toggle_fullscreen()
 			"garage":
-				if screen=="collection":
+				if screen in ["collection","wardrobe"]:
 					change(id)
 					return
 				note_timer = 0
@@ -259,6 +283,18 @@ func pointer(pos,index,pressed,is_touch):
 		fire()
 
 func _input(event):
+	var pad = event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if screen=="menu" and (not event is InputEventJoypadMotion or absf(event.axis_value)>.35):
+		var wake = idle>=24
+		idle = 0
+		boot = 0
+		if wake: return
+	if pad:
+		event = pad_input(event)
+		if event==null: return
+	if screen=="backup" and code_field.has_focus() and event is InputEventKey and event.keycode!=KEY_ESCAPE:
+		if event.pressed and event.keycode==KEY_ENTER: review_save(code_field.text)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key = event.keycode
 		if key==KEY_F: toggle_fullscreen()
@@ -266,7 +302,9 @@ func _input(event):
 			cursor = 0
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
-			elif screen=="controls": change("settings")
+			elif screen in ["controls","backup","padhelp"]: change("settings")
+			elif screen=="wardrobe": change("garage")
+			elif screen=="gallery": change("wardrobe")
 			elif screen=="collection": change(exhibit_from)
 			elif screen in ["missions","weapons"]: change("club")
 			elif screen=="club": change("challenges")
@@ -460,6 +498,12 @@ func hud():
 	box(504,328,117,6,INK)
 	box(504,328,117*(frenzy/8 if frenzy>0 else power/100),6,ICE)
 	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
+	if slow_finish>0:
+		box(0,38,640,12,INK)
+		box(0,277,640,12,INK)
+		ribbon("Last ride    x%d"%multiplier(),320,71,16,YELLOW)
+		draw_arc(last_hit,26+(1-slow_finish/.72)*62,0,TAU,36,Color(ICE,slow_finish),2)
+		return
 	if mode==TRAIN:
 		practice_hud()
 		return
@@ -482,7 +526,7 @@ func hud():
 func boss_hud():
 	var c = boss_car
 	box(120,39,400,29,INK)
-	var title = BOSS[c.kind-10]
+	var title = "Phantom" if mode==SECRET else BOSS[c.kind-10]
 	if c.time<1.5: title = "Boss / "+title
 	label(title,128,52,11 if title.length()>20 else 12,YELLOW)
 	var status = boss_warning if c.warn else "Stage %d   %d HP"%[c.phase+1,ceili(c.hp)]
@@ -510,6 +554,7 @@ func draw_family():
 			tint.a = .42
 			break
 	sprite(HERO,p.outfit*8+pose,80,86,at,1.0,tint)
+	trim(pose,at,1.0,tint)
 	if throw_time<=0:
 		sprite(ACTIONS,ammo+8*(int(age*6)%4),16,16,at+Vector2(0,-39+sin(age*7)*2),1.0,tint)
 
@@ -607,6 +652,12 @@ func _draw():
 	if previous!=screen:
 		cursor = 0
 		previous = screen
+	if screen=="menu" and boot>0:
+		studio()
+		return
+	if screen=="menu" and idle>=24:
+		marquee_demo()
+		return
 	if screen in ["drive","pause","lost"]: freeway()
 	elif screen not in ["menu","win","clear","garage","map","comic"]:
 		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
@@ -636,10 +687,10 @@ func boss_intro():
 			sprite(FIRE,int(clock*13)%4,24,32,at+Vector2(62*side,-28),2.6)
 		draw_line(at+Vector2(-137,49),at+Vector2(128,49),ICE,3)
 	sprite(RIGS,area+5,72,48,at,3)
-	sprite(CARS,10+area,48,40,at,3)
+	sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+area,48,40,at,3)
 	label("BOSS   /   WAVE %02d"%wave,294,132,13,ICE)
-	label(BOSS[area],294,166,20,YELLOW)
-	label(TAGLINES[area],294,193,12,WHITE)
+	label("Phantom" if mode==SECRET else BOSS[area],294,166,20,YELLOW)
+	label("No plates. No mercy." if mode==SECRET else TAGLINES[area],294,193,12,WHITE)
 	draw_set_transform(Vector2.ZERO)
 
 func draw_wrecks():

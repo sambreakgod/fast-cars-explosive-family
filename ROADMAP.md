@@ -24,10 +24,14 @@ The new scoring challenges reward precision, civilian safety and sustained strea
 
 The practice range, weapon guide, weekly objectives, mission rewards, collectible vehicle art, Boss Rush counterattacks, touch preferences and lighting controls are available in the browser build. Audio includes revised arrangements and new synthesized lines.
 
+## 1.0 RC1
+
+The candidate adds gamepad controls, portable saves with undo, a custom shop, a city gallery, a secret duel, tanker chains, cinematic finishes, city music variations and reproducible press footage. Windows and Android test packages accompany the web build.
+
 ## Version 1.0 playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
 2. Evaluate the timing of boss finishes and add a comic replay gallery for completed chapters.
 3. Refine soundtrack transitions, add longer musical variations and audition the synthesized dialogue on phone speakers.
-4. Add native platform presets and validate signing, controller navigation, accessibility settings and store packaging before native releases.
+4. Validate production signing, controller navigation, accessibility settings and store packaging before native releases.
 5. Profile large chains on target hardware and adjust particles or batching if the frame budget exceeds 16.7 ms. Exercise browser save migrations before making any save format changes.

@@ -1,10 +1,19 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom"]
 const RUSH = 6
 const WEEKLY = 7
 const TRAIN = 8
+const SECRET = 9
+var slow_finish = 0.0
+var last_hit = Vector2.ZERO
+var stick = Vector2.ZERO
+var pad_move = 0.0
+var pad_device = -1
+var trigger_down = false
+var idle = 0.0
+var boot = .72
 const TASKS = ["Wreck 30 rivals","Land 20 bullseyes","Collect 8 cars","Beat all 5 bosses"]
 const GOALS = [30,20,8,5]
 const WEEK_TASKS = ["Protect all civilians","Stop every escape","Land 8 bullseyes"]
@@ -131,6 +140,15 @@ func _ready():
 	profile.unlocked.connect(notify_unlock)
 	p = profile.data
 	sound.configure(p)
+	Input.joy_connection_changed.connect(pad_connection)
+
+func pad_connection(device,connected):
+	if not connected and device==pad_device:
+		pad_device = -1
+		stick = Vector2.ZERO
+		pad_move = 0
+		trigger_down = false
+		if screen=="drive": change("pause")
 
 func _notification(what):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and screen == "drive":
@@ -140,6 +158,8 @@ func _notification(what):
 
 func change(page):
 	screen = page
+	idle = 0
+	boot = 0
 	page_age = 0
 	if page!="drive": sound.radio.stop()
 	held = -1
@@ -177,6 +197,7 @@ func start(index,selected=0):
 		roster.seed = hash("Family"+str(p.daily_day))
 		wave = 4+10*(p.daily_day%5)
 	if mode==RUSH: wave = 5
+	if mode==SECRET: wave = 50
 	if mode==WEEKLY:
 		profile.weekly_reset(int(Time.get_unix_time_from_system()/86400))
 		wave = 6+10*(p.week%5)
@@ -193,6 +214,7 @@ func begin_wave():
 	area = ((wave-1)/10)%5
 	cars.clear()
 	knockout = 0.0
+	slow_finish = 0.0
 	victory = false
 	rush_reply = 0
 	rush_break = false
@@ -244,7 +266,7 @@ func begin_wave():
 		scheduled = 30+area*2
 	elif mode==WEEKLY:
 		scheduled = 32+area*2
-	elif mode==RUSH:
+	elif mode in [RUSH,SECRET]:
 		scheduled = 0
 	else:
 		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
@@ -265,11 +287,11 @@ func begin_wave():
 		lesson = 0
 		lesson_setup()
 		return
-	if mode==RUSH:
+	if mode in [RUSH,SECRET]:
 		next_civ = INF
 		next_walk = INF
 		age = 4.9
-		announce("Boss Rush")
+		announce("Phantom" if mode==SECRET else "Boss Rush")
 	elif mode==WEEKLY: announce(WEEK_TASKS[p.week%3])
 	else: announce("%s  /  Wave %02d" % [AREAS[area],wave])
 	say(2,(wave-1)%4)
@@ -328,6 +350,7 @@ func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
 func best_score():
+	if mode==SECRET: return p.phantom_best
 	if mode==TRAIN: return 0
 	if mode==WEEKLY: return p.weekly_best
 	if mode==RUSH: return p.rush_best
@@ -336,7 +359,8 @@ func best_score():
 func points(n):
 	score += n
 	if mode==TRAIN: return
-	if mode==RUSH: p.rush_best = maxi(p.rush_best,score)
+	if mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
+	elif mode==RUSH: p.rush_best = maxi(p.rush_best,score)
 	elif mode==WEEKLY: p.weekly_best = maxi(p.weekly_best,score)
 	elif mode==DAILY: p.daily_best = maxi(score,p.daily_best)
 	else: p.scores[mode] = maxi(score,p.scores[mode])
@@ -444,7 +468,7 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 	var boss = kind>=10 and kind<CIV
 	if boss and wave%10==0:
 		life+=4
-	if variant>=0: life = [1,3,3,1][variant]
+	if variant>=0: life = [1,3,3,1,2,32][variant]
 	var c = {"variant":variant,"kind":kind,"lane":float(lane),"goal":float(lane),"y":y,"pos":Vector2(lane_x(lane,y),y),
 		"hp":life,"maxhp":life,"speed":randf_range(22,28)+minf(16,wave*.4),"time":0.0,
 		"boss":boss,"stun":0.0,"shield":false,"warn":0.0,"action":3.0,"boost":0.0,"hit":0.0,"phase":0,"attack":0,"shield_time":0.0,"turns":0,"morph":0.0}
@@ -453,7 +477,7 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 	elif boss:
 		c.speed = 5.6 if kind==12 or kind==14 else 7.3
 		boss_car = c
-		announce("Boss  /  "+BOSS[kind-10])
+		announce("Phantom" if variant==5 else "Boss  /  "+BOSS[kind-10])
 		say(2,1)
 		if mode==RUSH:
 			c.action = 2.6
@@ -490,6 +514,9 @@ func traffic(dt):
 			var offset = p.daily_day if mode==DAILY else wave
 			variant = (offset+order/7)%unlocked
 			kind = [0,2,2,0][variant]
+		if mode in [0,1] and wave>=4 and order==9 and wave%3==1:
+			variant = 4
+			kind = 2
 		var lead = spawn(kind,lane_id,84.0,variant)
 		if mode in [DAILY,WEEKLY]: lead.speed = 24+area*3
 		remaining-=1
@@ -503,7 +530,7 @@ func traffic(dt):
 		next_spawn = .4+46.5*(scheduled-remaining)/scheduled
 	if boss_pending and intro_played and age>=5.0:
 		boss_pending = false
-		spawn(10+area,2)
+		spawn(10+area,2,84.0,5 if mode==SECRET else -1)
 	if not ending and age>=next_civ:
 		spawn(CIV, int(next_civ*7+(p.week if mode==WEEKLY else p.daily_day))%6 if mode in [DAILY,WEEKLY] else -1)
 		next_civ+=5.5 if mode in [DAILY,WEEKLY] else randf_range(4,7)*(.4 if mode==2 else 1.3 if wave<=2 else 1.0)
@@ -578,6 +605,7 @@ func boss_move(c,dt):
 		c.attack = 4+phase if c.kind==14 else c.kind-10+alternate*7
 		if phase==2 and c.turns>0:
 			c.attack = 11+c.kind-10
+		if c.variant==5: c.attack = [12,11,14,15][c.turns%4]
 		boss_warning = ATTACKS[c.attack]+"!"
 		sound.fx(14)
 	if c.action>0: return
@@ -750,6 +778,10 @@ func impact(pos,id,rescue=true):
 		for signpost in signs:
 			if not signpost.broken and signpost.pos.distance_to(pos)<=size:
 				signpost.broken = true
+				signpost.fall = age
+				if not p.secret and signs.all(func(post):return post.broken):
+					p.secret = true
+					notify_unlock("Phantom / Gallery")
 				points(50)
 				burst(signpost.pos,18)
 				pop(signpost.pos,"+50")
@@ -765,7 +797,7 @@ func impact(pos,id,rescue=true):
 		pop(pos+Vector2(0,22),"Bullseye +50")
 
 func explode(pos,id,rescue=true):
-	var todo = [pos]
+	var todo = [[pos,false]]
 	var kills = 0
 	var chain = 0
 	var secondary = 0
@@ -773,7 +805,11 @@ func explode(pos,id,rescue=true):
 	var damage = (3.0 if id in [2,3] else 1.0)+.32*level(0)
 	burst(pos,minf(size,104),id if rescue else -1)
 	while todo.size()>0:
-		var center = todo.pop_front()
+		var blast = todo.pop_front()
+		var center = blast[0]
+		if chain>0:
+			size = 91 if blast[1] else 55 if id==3 else 47
+			damage = 3 if blast[1] else 1
 		for c in cars.duplicate():
 			var dist = center.distance_to(c.pos)
 			if dist>size+(14 if c.boss else 0): continue
@@ -848,11 +884,11 @@ func explode(pos,id,rescue=true):
 			power = minf(100,power+(4+multiplier())*(1+level(5)*.18))
 			# Resolve collisions immediately, then stagger the visible chain.
 			var delay = minf(.25,chain*.045)
-			burst(c.pos,81 if c.boss else 35,-1,delay)
+			burst(c.pos,81 if c.boss else 67 if c.variant==4 else 35,-1,delay)
 			if wrecks.size()<(3 if p.lite else 9):
 				wrecks.append({"variant":c.variant,"kind":c.kind,"pos":c.pos,"life":-delay,"sign":1 if int(c.lane)%2 else -1})
 			pop(c.pos,"+%d"%value)
-			todo.append(c.pos)
+			todo.append([c.pos,c.variant==4])
 			if combo in [3,6,10,20]:
 				combo_text = {3:"Double trouble",6:"Triple threat",10:"Road royalty",20:"Family legend"}[combo]
 				combo_time = 1.45
@@ -864,8 +900,10 @@ func explode(pos,id,rescue=true):
 				var item = reward if reward<2 else (8 if randf()<.06 else randi_range(2,7))
 				add_drop(c.pos,item)
 		chain+=1
-		size = 55 if id==3 else 47
-		damage = 1
+
+	if kills>0 and not p.lite and mode!=TRAIN and knockout<=0 and remaining==0 and not boss_pending and combo>=3 and not cars.any(func(car):return car.kind<CIV):
+		slow_finish = .72
+		last_hit = pos
 	if kills>=10 and secondary>0: profile.award(3)
 	if kills>=2:
 		announce("%d car pileup!"%kills)
@@ -887,6 +925,11 @@ func finish_wave():
 			p.weekly_won = true
 			profile.earn(150)
 			notify_unlock("Weekly +150 coins")
+	if mode==SECRET:
+		victory = true
+		if not p.phantom:
+			p.phantom = true
+			profile.earn(200)
 	if mode==RUSH and wave==45:
 		victory = true
 		profile.earn(100)
@@ -924,6 +967,8 @@ func finish_wave():
 
 func _process(dt):
 	clock+=dt
+	boot = maxf(0,boot-dt)
+	if screen=="menu": idle+=dt
 	page_age+=dt
 	if not notices.is_empty() and screen in ["drive","clear","win","missions"] and knockout<=0 and intro<=0:
 		notice_time-=dt
@@ -937,6 +982,9 @@ func _process(dt):
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
+	if slow_finish>0:
+		slow_finish = maxf(0,slow_finish-dt)
+		dt*=.34
 	if knockout>0:
 		knockout = maxf(0,knockout-dt)
 		return
@@ -970,7 +1018,10 @@ func _process(dt):
 		dirty = false
 		save_timer = 2
 	var direction = int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
-	tin = clampf(tin+direction*dt*270,40,600)
+	tin = clampf(tin+clampf(direction+pad_move,-1,1)*dt*270,40,600)
+	if stick.length()>.18:
+		touch = true
+		aim = (aim+stick.limit_length()*dt*305).clamp(Vector2(8,80),Vector2(632,286))
 	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
 	last_tin = tin
 	update_extras(dt)

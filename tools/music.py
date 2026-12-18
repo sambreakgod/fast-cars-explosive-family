@@ -116,6 +116,24 @@ def compose(index, session):
                 add(offset+beat, lead, -.18)
                 add(offset+beat+3, lead*.29, .54)
                 add(offset+beat+6, lead*.12, -.6)
+        # Each district gets a contrasting instrumental break and response.
+        if index in range(1,6) and bar%4 in (1,3):
+            rhythms = [[1,4,7,11],[3,6,9,14],[0,2,5,8,10,13],[0,5,7,12],[2,3,8,11,14]]
+            for j,beat in enumerate(rhythms[index-1]):
+                t = time(.6)
+                phase = tau*hz(tonic+12+motif[j%5])*t
+                if index==1:  # Muted west-coast guitar double stops
+                    riff = np.tanh(np.sin(phase)+.55*np.sin(phase*1.5))*envelope(t,.008,10)
+                elif index==2:  # Syncopated low garage bass
+                    riff = np.sin(phase*.5+.65*np.sin(phase))*envelope(t,.03,6)
+                elif index==3:  # Bright FM chimes
+                    riff = np.sin(phase*2+.52*np.sin(phase*4.01)*np.exp(-t*12))*envelope(t,.004,8)
+                elif index==4:  # Slide into a desert tremolo lead
+                    riff = np.sin(phase-.95*np.exp(-t*13))*(.7+.3*np.sin(t*tau*7))*envelope(t,.014,4)
+                else:  # Gated digital arpeggio
+                    riff = np.sin(phase+.8*np.sin(phase*3))*envelope(t,.003,15)
+                add(offset+beat,.115*riff,(-1)**j*.38)
+                add(offset+beat+2,.037*riff,(-1)**(j+1)*.43)
         # Answer the lead with a picked octave riff in the second half.
         if bar >= 9 and bar % 2:
             for j, beat in enumerate([1, 6, 8, 11, 14]):

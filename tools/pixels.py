@@ -609,7 +609,35 @@ def rival(i):
             poly([x,29,x+8,29,x+4,39],blue)
         poly([16,8,24,0,32,8,24,14],ink)
         line([19,7,24,3,29,7],pink,2)
-atlas(4,48,40,rival,'rivals')
+def special(i):
+    if i<4:
+        rival(i)
+        return
+    car(2 if i==4 else 14)
+    if i==4:
+        rect(7,1,40,20,ink)
+        for x in range(9,39):
+            rect(x,2,x,18,shade('#d4e1ff',.35+.62*math.sin((x-9)*.105)))
+        for x in (13,31):
+            rect(x,1,x+2,18,ink)
+            rect(x+1,2,x+1,17,'#9ab0ef')
+        poly([24,2,31,10,24,17,17,10],ink)
+        poly([24,4,29,10,24,15,19,10],'#ff4a19')
+        line([24,7,22,11,25,12,24,10],gold,2)
+        line([7,23,17,25,24,22,31,25,40,23],gold,2)
+    else:
+        for side in [-1,1]:
+            x=24+side*14
+            poly([x,18,x+side*9,0,x+side*8,20,x,26],ink)
+            line([x,15,x+side*7,4,x+side*6,17],'#46ffad',2)
+            line([x,30,x-side*8,28],blue,2)
+        oval((13,6,35,25),ink)
+        oval((15,8,33,22),'#49ffc3')
+        rect(18,13,30,18,ink)
+        rect(21,17,26,23,ink)
+        rect(23,11,24,22,'#49ffc3')
+        for x in (20,24,28): rect(x,21,x+1,24,white)
+atlas(6,48,40,special,'rivals')
 
 def landmark(i):
     if i==0:
@@ -933,3 +961,35 @@ def glow(_):
     for r in range(47,0,-1):
         oval((48-r,48-r,48+r,48+r),(255,255,255,int(185*(1-r/48)**2)))
 atlas(1,96,96,glow,'light')
+
+
+# Custom trim aligns to each of the eight hero poses.
+def trim(i):
+    style,pose=divmod(i,8)
+    bob=[0,-1,-2,0,-2,-3,-1,1][pose]
+    y=33+bob
+    if style in (0,1):
+        if style==0:
+            poly([30,y-7,26,y-16,34,y-13,36,y-20,41,y-14,47,y-18,44,y-6,37,y-4],ink)
+            line([31,y-12,35,y-9,37,y-16,40,y-10,44,y-13],pink,3)
+            line([36,y-12,38,y-8,41,y-9],gold,2)
+        else:
+            poly([28,y-4,31,y-12,43,y-12,46,y-7,54,y-5,46,y-3],ink)
+            rect(32,y-10,43,y-6,blue)
+            line([31,y-5,51,y-5],white)
+            rect(39,y-10,41,y-8,pink)
+    elif style in (2,3):
+        rect(30,y-1,47,y+3,ink)
+        for x in [32,40]:
+            line([x,y,x+5,y,x+3,y+2,x+1,y+2],gold if style==2 else blue,2)
+            rect(x+1,y,x+2,y,white)
+    else:
+        c=gold if style==4 else '#31fcbe'
+        hand=[(57,65),(56,64),(63,60),(57,65),(49,61),(61,22),(70,34),(69,53)][pose]
+        for x,v,r in [(54,44+bob,9),(*hand,6)]:
+            oval((x-r,v-r,x+r,v+r),ink)
+            oval((x-r+2,v-r+2,x+r-2,v+r-2),c)
+            rect(x-r+1,v-2,x+r-1,v+2,ink)
+            line([x-2,v,x+2,v],white)
+            line([x-r+2,v-3,x-1,v-r+2],white)
+atlas(48,80,86,trim,'trim')
