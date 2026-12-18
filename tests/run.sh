@@ -42,3 +42,7 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/release.gd 2>&1 | tee "$XDG_DATA_HOME/release.log"
 grep -q 'RC: .* 0 failures' "$XDG_DATA_HOME/release.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/release.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/patrol.gd 2>&1 | tee "$XDG_DATA_HOME/patrol.log"
+grep -q 'PATROL: .* 0 failures' "$XDG_DATA_HOME/patrol.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/patrol.log" || exit 1

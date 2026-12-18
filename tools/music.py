@@ -48,6 +48,7 @@ sessions = [
     (37, 128, 'iIviIVvi', [0, 3, 8, 11],    [12, 14, 7, 3, 2]),
     (34, 144, 'iiIViiVv', [0, 3, 6, 8, 14], [0, 7, 12, 10, 3]),
     (38, 136, 'IiVvIiVv', [0, 4, 8, 12],    [12, 15, 19, 17, 14]),
+    (31, 134, 'iiviViIv', [0, 3, 6, 10, 11], [12, 7, 15, 14, 10]),
 ]
 # Bass intervals and close keyboard voicings in natural minor.
 harmony = {'i': (0, [3, 7, 10, 14]), 'I': (-4, [3, 7, 8, 12]),
@@ -134,6 +135,15 @@ def compose(index, session):
                     riff = np.sin(phase+.8*np.sin(phase*3))*envelope(t,.003,15)
                 add(offset+beat,.115*riff,(-1)**j*.38)
                 add(offset+beat+2,.037*riff,(-1)**(j+1)*.43)
+        if index==8 and not breakdown:
+            # Double-tracked muted fifths with a longer turnaround.
+            for beat in [0,3,6,7,10,13]:
+                for side in [-1,1]:
+                    t = time(.41)
+                    phase = tau*hz(tonic+root+12+(.05*side))*t
+                    chord = np.sin(phase)+.66*np.sin(1.5*phase)+.27*np.sin(phase*2)
+                    amp = sosfilt(butter(2,1800,fs=rate,output="sos"), np.tanh(2.7*chord))
+                    add(offset+beat+.03*side,.125*amp*envelope(t,.004,7 if beat==13 else 17),side*.72)
         # Answer the lead with a picked octave riff in the second half.
         if bar >= 9 and bar % 2:
             for j, beat in enumerate([1, 6, 8, 11, 14]):
@@ -150,7 +160,7 @@ def compose(index, session):
 
 
 def effect(i):
-    t = time([.19, .28, .34, .22, .21, .39, .27, .46, .68, .29, .68, .38, .36, .11, .39, .33][i])
+    t = time([.19, .28, .34, .22, .21, .39, .27, .46, .68, .29, .68, .38, .36, .11, .39, .33, .94][i])
     env = envelope(t, .005, 7)
     if i < 8:
         low = [145, 205, 94, 170, 240, 310, 220, 72][i]
@@ -170,9 +180,14 @@ def effect(i):
             u = np.maximum(0, t-.057*j)
             x += np.sin(tau*f*u)*envelope(u, .006, 19)
     elif i == 10:
-        phase = tau*np.cumsum(54+104*t-37/(1+np.exp(-85*(t-.38))))/rate
-        x = (np.sin(phase)+.42*np.sin(2*phase)+.23*np.sin(3*phase)+.08*noise(t, 170, 820))
+        phase = tau*np.cumsum(42+109*t-39/(1+np.exp(-85*(t-.38))))/rate
+        pulse = np.sin(phase)+.45*np.sin(phase*1.5)+.25*np.sin(3*phase)
+        exhaust = noise(t,85,640)*(.24+.16*np.sin(phase*2))
+        x = np.tanh(1.3*pulse)+exhaust+.07*noise(t,900,2100)
         x *= np.sin(np.pi*t/t[-1])**2
+    elif i == 16:
+        phase = tau*np.cumsum(580+124*np.sin(tau*2.2*t))/rate
+        x = (.66*np.sin(phase)+.13*np.sin(2*phase)+.17*noise(t,280,810))*np.sin(np.pi*t/t[-1])**2
     elif i == 11:
         x = (.36*glide(t, 870, 490, 6)+noise(t, 820, 2100))*envelope(t, .04, 5)
     elif i == 12:
@@ -191,5 +206,5 @@ def effect(i):
 if __name__ == '__main__':
     for i, session in enumerate(sessions):
         compose(i, session)
-    for i in range(16):
+    for i in range(17):
         effect(i)

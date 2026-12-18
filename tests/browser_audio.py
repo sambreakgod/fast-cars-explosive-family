@@ -1,5 +1,6 @@
 """Measure the browser's combined Web Audio output and check the pause mixer."""
 from pathlib import Path
+import sys
 from shutil import which
 from playwright.sync_api import sync_playwright
 from base64 import b64decode
@@ -51,7 +52,12 @@ with sync_playwright() as api:
         page.mouse.click(x*1.5,y*1.5)
         page.wait_for_timeout(650)
 
-    click(133,184)  # Endless
+    if "--street" in sys.argv:
+        click(333,325)
+        click(470,148)
+        page.keyboard.down("u")
+    else:
+        click(133,184)  # Endless
     page.wait_for_function('window.rec && peak() > 0.01',timeout=10000)
     page.evaluate('rec.start()')
     page.mouse.move(480,196)
