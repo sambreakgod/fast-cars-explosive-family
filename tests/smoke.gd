@@ -35,10 +35,24 @@ func test():
 	finger.pressed = false
 	g._input(finger)
 	check(g.dragging==-1,"touch release")
+	var lead = g.spawn(0,1,164)
+	g.touch = true
+	g.aim = lead.pos
+	check(g.target().y>lead.y,"touch lead")
+	g.p.assist = false
+	check(g.target()==g.aim,"assist toggle")
+	g.p.assist = true
+	lead.stun = 3
+	check(g.target()==lead.pos,"no lead on stunned cars")
+	g.cars.clear()
+	g.touch = false
 	g.aim = Vector2(300,150)
 	g.fire()
 	g.fire()
 	check(g.shots.size()==1 and g.shots[0].end==g.target(),"target and cooldown")
+	var shot = g.shots[0]
+	check(g.arc_position(shot,0)==shot.from and g.arc_position(shot,1)==shot.end,"arc endpoints")
+	check(g.arc_position(shot,.5).y<shot.from.lerp(shot.end,.5).y,"mid-flight lift")
 	g.projectiles(.7)
 	check(g.shots.is_empty() and g.effects[0].pos==g.aim,"impact")
 	for i in 10:
@@ -105,7 +119,7 @@ func test():
 		# Isolate the schedule from civilian penalties tested above.
 		g.next_civ = INF
 		g.next_walk = INF
-		for frame in 1100:
+		for frame in 1200:
 			g._process(.05)
 			for car in g.cars.duplicate():
 				if not g.hostile(car): continue
@@ -118,12 +132,22 @@ func test():
 			if g.screen!="drive": break
 		check(g.screen==("win" if i==50 else "clear"),"wave finish "+str(i))
 		check((i%5==0)==(bosses>0),"boss schedule "+str(i))
-		check(g.age>=40 and g.age<55,"wave timing "+str(i))
+		check(g.age>=45 and g.age<60,"wave timing "+str(i))
 		if g.screen=="lost": break
 	check(g.p.best==51 and g.p.wave==1 and "Artificial Idiocy" in g.p.awards,"campaign complete")
 	for i in range(1,5):
 		g.start(i)
 		check(g.mode==i and (g.stock[0]>0)==(i==3),"mode "+str(i))
+	g.start(1)
+	var boss = g.spawn(10,2,130)
+	g.boss_move(boss,1.6)
+	var warning = g.boss_warning
+	g.announce("Interrupt")
+	check(g.boss_car==boss and warning!="" and g.boss_warning==warning,"warning survives banner")
+	g.boss_move(boss,1.6)
+	check(g.boss_warning=="" and boss.boost>0,"telegraph before boost")
+	for hit in 10: g.explode(boss.pos,0)
+	check(g.boss_car==null and boss not in g.cars,"boss bar clears on defeat")
 	g.start(1)
 	var then = Time.get_ticks_usec()
 	for i in 60:

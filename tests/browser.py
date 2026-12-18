@@ -42,6 +42,20 @@ with sync_playwright() as api:
         page.wait_for_timeout(1400)
         color(capture("play"),606,16,gold)
         if mobile:
+            session = page.context.new_cdp_session(page)
+            def drag(event, x):
+                points = [] if event=="touchEnd" else [dict(x=left+x*scale, y=256*scale)]
+                session.send("Input.dispatchTouchEvent", dict(type=event,touchPoints=points))
+                page.wait_for_timeout(120)
+            drag("touchStart",320)
+            drag("touchMove",385)
+            drag("touchMove",450)
+            drag("touchEnd",450)
+            # The visor follows the finger. Look for its skin highlight in the new position.
+            moved = capture("drag")
+            pixels = moved.crop((round(left+438*scale),round(222*scale),
+                                 round(left+461*scale),round(247*scale)))
+            assert any(r>190 and 95<g<215 and b<155 for _,(r,g,b) in pixels.getcolors(pixels.width*pixels.height))
             tap(149,325)
         else:
             page.keyboard.down("d")

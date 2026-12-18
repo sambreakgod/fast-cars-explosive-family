@@ -23,6 +23,16 @@ for a,bpm in enumerate([112,122,130,136,118,144,164,154]):
         if h%4==2 or (n>63 and h%2):
             g=f*2**(([12,19,24,27,22,19,15,17][(n//2+a)%8])/12)*2
             x+=.19*(sin(g,t)+sin(g*1.007,t)+.3*sin(g*2,t))*np.exp(-t*8)
+        # Palm-muted power chords, offbeat open hats and a half-time breakdown.
+        if h in ([0,3,6,10,12,15] if n<96 else [0,6,10]):
+            root=f*(1 if h!=15 else 2**(-2/12))
+            strings=sum(sin(root*ratio,t) for ratio in (1,1.006,1.498,2,3.005))
+            palm=np.exp(-t*(6 if h==0 else 19))
+            x+=.41*np.tanh(strings*2.7)*palm+.22*sin(root,t)*palm
+        if n%32 in (26,29,31):
+            x+=.24*np.diff(noise,prepend=0)*np.exp(-t*13)
+        if h in (0,8):
+            x+=.52*sin(49+130*np.exp(-t*39),t)*np.exp(-t*12)
         song[(round(n*step*rate)+np.arange(len(t)))%len(song)]+=x
     write('track'+str(a),song+.17*np.roll(song,round(3*step*rate)))
 for i in range(16):
@@ -30,9 +40,16 @@ for i in range(16):
     noise=rng.normal(size=len(t))
     f=310+71*i
     x=sin(f*(1+1.2*t+.08*sin(9+i,t)),t)*np.exp(-t*9)
-    if i==8: x=(noise*.72+sin(105-110*t,t))*np.exp(-t*7)
+    if i==8:
+        x=(noise*.75+1.6*sin(54+92*np.exp(-t*22),t))*np.exp(-t*7)
+        for j in range(4):
+            u=np.maximum(0,t-.04*(j+1))
+            x+=.4*sin(470+211*j,u)*np.exp(-u*22)
     if i==9: x=sin(660+330*(t>.09)+330*(t>.16),t)*np.exp(-t*6)
-    if i==10: x=np.tanh(4*sin(65+180*t-65*(t>.32),t))*.45
+    if i==10:
+        phase=np.cumsum(58+310*t-73*(t>.3))/rate
+        x=.57*np.tanh(2*sin(1,phase)+sin(2,phase)+.7*sin(3,phase))
+        x+=.12*noise*sin(21,t)*np.exp(-abs(t-.3)*16)
     if i==11: x=(noise*.25+sin(1450-800*t,t))*.4
     if i==12: x=(noise+sin(88,t))*.6*np.exp(-t*4)
     if i==13: x=sin(350+80*sin(11,t),t)*.5

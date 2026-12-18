@@ -9,3 +9,7 @@ timeout 90 godot --headless --script tests/smoke.gd 2>&1 | tee "$XDG_DATA_HOME/t
 grep -q 'FAMILY TEST: .* 0 failures' "$XDG_DATA_HOME/test.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/test.log" || exit 1
 timeout 20 godot --headless --script tests/reload.gd
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/opening.gd 2>&1 | tee "$XDG_DATA_HOME/opening.log"
+grep -q 'PASS opening five waves' "$XDG_DATA_HOME/opening.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/opening.log" || exit 1
