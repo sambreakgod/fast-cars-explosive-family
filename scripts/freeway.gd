@@ -28,6 +28,16 @@ var area = 0
 var score = 0
 var hp = 100
 var combo = 0
+var streak = 0
+var streak_goal = 0
+var streak_won = false
+var precision_hits = 0
+var near_misses = 0
+var signs = []
+var knockout = 0.0
+var fallen = 0
+var reaction = 0.0
+var drag_offset = 0.0
 var power = 0.0
 var frenzy = 0.0
 var clock = 0.0
@@ -146,6 +156,17 @@ func begin_wave():
 	change("drive")
 	area = ((wave-1)/10)%5
 	cars.clear()
+	knockout = 0.0
+	reaction = 0.0
+	precision_hits = 0
+	near_misses = 0
+	streak = 0
+	streak_goal = 5+area*2
+	streak_won = false
+	signs.clear()
+	for side in [-1,1]:
+		for i in 3:
+			signs.append({"pos":Vector2(320+side*(190+i*46),107+i*50),"broken":false})
 	shots.clear()
 	effects.clear()
 	wrecks.clear()
@@ -218,7 +239,7 @@ func points(n):
 	dirty = true
 
 func activate():
-	if power>=100 and frenzy<=0:
+	if power>=100 and frenzy<=0 and knockout<=0:
 		power = 0
 		frenzy = 8
 		cooldown = 0
@@ -279,7 +300,7 @@ func civilian_risk(dest,id):
 	return false
 
 func fire():
-	if intro>0 or ending or cooldown>0 or stock[ammo]==0:
+	if knockout>0 or intro>0 or ending or cooldown>0 or stock[ammo]==0:
 		return
 	throw_time = .31
 	var origin = release_point()
@@ -427,7 +448,7 @@ func traffic(dt):
 				penalty(30 if c.boss else 10 if c.kind in [2,6,9] else 5,c.pos)
 				if hp<=0: return
 
-const ATTACKS = ["Nitro swerve","Racer swarm","Steel shield","Family convoy","Hyper rush","Drone drop","Shield surge","Double shift","Drift wave","Ram charge","Hot rod rush"]
+const ATTACKS = ["Nitro swerve","Racer swarm","Steel shield","Family convoy","Hyper rush","Drone drop","Shield surge","Double shift","Drift wave","Ram charge","Hot rod rush","Slingshot","Air raid","Roadblock","Twin rods","Grid reboot"]
 
 func boss_move(c,dt):
 	# Lock each attack when the warning starts. Damage cannot change a telegraphed move.
@@ -444,6 +465,8 @@ func boss_move(c,dt):
 		c.warn = 1
 		var alternate = (c.turns+phase)%2
 		c.attack = 4+phase if c.kind==14 else c.kind-10+alternate*7
+		if phase==2 and c.turns>0:
+			c.attack = 11+c.kind-10
 		boss_warning = ATTACKS[c.attack]+"!"
 		sound.fx(14)
 	if c.action>0: return
@@ -452,6 +475,22 @@ func boss_move(c,dt):
 	boss_warning = ""
 	c.action = 5.2-phase*.7
 	match c.attack:
+		11:
+			c.goal = 5.0 if c.lane<2.5 else 0.0
+			c.boost = 1.9
+			c.return_lane = c.lane
+		12:
+			for lane in [0,5]: spawn(0,lane,98,3)
+		13:
+			spawn(2,(roundi(c.lane)+3)%6,94,2)
+			c.shield_time = 1.35
+		14:
+			for delta in [-1,1]: spawn(7,(roundi(c.lane)+delta+6)%6,84)
+		15:
+			for car in cars:
+				if hostile(car) and car!=c: car.boost = 1.0
+			c.shield_time = 1.25
+			c.goal = 5-c.lane
 		0,4,7:
 			c.goal = 4.0 if c.lane<2.5 else 1.0
 			c.boost = 1.1 if c.attack==0 else 1.5
@@ -520,6 +559,8 @@ func update_extras(dt):
 func penalty(cost,pos):
 	hp = maxi(0,hp-cost)
 	combo = 0
+	streak = 0
+	reaction = -.65
 	combo_time = 0
 	flash = .2
 	pop(pos,"-%d CITY"%cost)
@@ -558,7 +599,7 @@ func projectiles(dt):
 				s.time = .65
 				s.life = 0
 				continue
-		explode(s.end,s.id,s.jumps==0)
+		impact(s.end,s.id,s.jumps==0)
 		if hp<=0: return
 		var next = nearest(s.end,155) if s.jumps>0 else null
 		if next!=null:
@@ -570,6 +611,41 @@ func projectiles(dt):
 		else:
 			if s.jumps>0: burst(s.end,15,s.id)
 			shots.erase(s)
+
+# Score the first blast separately from the chain. Only precision weapons
+# qualify, and a detonation that catches a civilian forfeits the skill bonus.
+func impact(pos,id,rescue=true):
+	var direct = false
+	var close_call = false
+	var unsafe = false
+	var size = radius(id)
+	if id in [0,1,4,6]:
+		for c in cars:
+			var dist = pos.distance_to(c.pos)
+			if hostile(c) and dist<=10 and not (c.shield and pos.y>=c.y-4):
+				direct = true
+			if c.kind>=CIV:
+				if dist<=size: unsafe = true
+				elif dist<=size+12: close_call = true
+	var prior = p.kills
+	explode(pos,id,rescue)
+	if hp<=0: return
+	if id not in [5,7]:
+		for signpost in signs:
+			if not signpost.broken and signpost.pos.distance_to(pos)<=size:
+				signpost.broken = true
+				points(50)
+				burst(signpost.pos,18)
+				pop(signpost.pos,"+50")
+	if unsafe or not direct: return
+	precision_hits+=1
+	points(50)
+	if close_call and p.kills>prior:
+		near_misses+=1
+		points(150)
+		pop(pos+Vector2(0,22),"Near miss +200")
+	else:
+		pop(pos+Vector2(0,22),"Bullseye +50")
 
 func explode(pos,id,rescue=true):
 	var todo = [pos]
@@ -609,11 +685,20 @@ func explode(pos,id,rescue=true):
 			kills+=1
 			if chain>0: secondary+=1
 			combo+=1
+			streak+=1
+			if streak>=streak_goal and not streak_won:
+				streak_won = true
+				profile.earn(25)
+				reaction = .8
+				pop(Vector2(320,110),"Streak! +25 coins")
 			p.kills+=1
 			if p.kills==1: profile.award(0)
 			if p.kills==100: profile.award(1)
 			if c.boss:
 				boss_car = null
+				fallen = c.kind-10
+				knockout = .95 if not p.lite else .32
+				reaction = .9
 				announce("Boss totalled!  +3000")
 				say(2,5)
 				sound.fx(12)
@@ -689,7 +774,7 @@ func finish_wave():
 func _process(dt):
 	clock+=dt
 	page_age+=dt
-	if not notices.is_empty() and screen not in ["pause","comic"]:
+	if not notices.is_empty() and screen in ["drive","clear","win"] and knockout<=0 and intro<=0:
 		notice_time-=dt
 		if notice_time<=0:
 			notices.pop_front()
@@ -701,6 +786,10 @@ func _process(dt):
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
+	if knockout>0:
+		knockout = maxf(0,knockout-dt)
+		return
+	reaction = move_toward(reaction,0,dt)
 	if intro>0:
 		intro = maxf(0,intro-dt)
 		return

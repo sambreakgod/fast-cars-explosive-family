@@ -4,7 +4,17 @@ A single-player Godot arcade game from BreakGod Studios. NOS-2000 has watched to
 
 ![Title illustration](art/title.png)
 
-## Beta 4 · Maximum Overdrive
+## Beta 5 · Arcade Overhaul
+
+**Go for a bullseye.** Land Baby Boom, The Twins, NOS Baby or Bouncing Barry within 10 pixels of an unshielded target for 50 extra points. A precision kill with a civilian just outside the blast (within 12 pixels of the edge) earns another 150 points. Hitting a civilian with the same blast cancels both bonuses. Each bonus applies once per impact, independent of chain multipliers.
+
+**Watch the streak counter.** Destroy 5, 7, 9, 11 or 13 enemies in a row depending on the city for 25 extra coins once per wave. Civilian hits and escapes break the streak. The six illuminated shoulder signs each award 50 points once per wave when caught in a direct explosion. Sonic and nuclear shots leave them intact.
+
+**Read the boss warning.** In their last damage phase, bosses can double back, deploy flying cars, call in an armoured roadblock, send twin hot rods or accelerate all hostile traffic. Traffic and firing freeze briefly for each boss finish. Reduced effects shortens this pause and skips the close-up.
+
+On touchscreens, hold Tin with one finger while aiming with another. A cyan line shows the lead provided by touch assist. The ring around the crosshair counts down to your next shot.
+
+## Story and daily challenges
 
 Start **Play** at wave one for the opening comic. Follow the story through four city transitions and the ending. Panels advance automatically. Choose Continue to move ahead or Skip to jump straight into action. The city map lets you replay unlocked waves directly.
 
