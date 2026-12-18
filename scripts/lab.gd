@@ -5,7 +5,10 @@ var lab_note = ""
 var lab_until = 0.0
 
 func portrait(id,frame,pos,zoom,tint=Color.WHITE):
-	if id>=9:
+	if id>=15:
+		var suit = 4 if p.midnight & (1<<Powers.tier_index(id)) else 0
+		sprite(preload("res://art/boost.png"),id-15+4*(frame+suit),16,16,pos,zoom,tint)
+	elif id>=9:
 		var suit = 4 if p.midnight & (1<<(id-9)) else 0
 		sprite(LAB_ART,id-9+6*(frame+suit),16,16,pos,zoom,tint)
 	else:
@@ -17,18 +20,28 @@ func outfit_gate():
 func lab_action(id):
 	var mask = 1<<specimen
 	lab_note = ""
+	if id=="bank":
+		boost_page = not boost_page
+		specimen = 2 if boost_page else 0
+		cursor = 0
+		return
 	if id.begins_with("sample"):
 		specimen = int(id.right(1))
-		cursor = specimen
-		sound.fx(17+specimen)
+		cursor = specimen-(2 if boost_page else 0)
+		sound.fx(17+specimen+(4 if boost_page else 0))
 		return
 	match id:
 		"equip":
-			p.gear ^= mask
-			cursor = 6
+			if boost_page:
+				p.boost ^= mask
+				p.gear &= ~mask
+			else:
+				p.gear ^= mask
+				p.boost &= ~mask
+			cursor = 4 if boost_page else 6
 		"research":
 			var price_tag = 75*(1+p.lab_up[specimen])
-			cursor = 7
+			cursor = 5 if boost_page else 7
 			if p.lab_up[specimen]>=3: lab_note = "Fully upgraded"
 			elif p.coins<price_tag: lab_note = "Need %d more coins"%(price_tag-p.coins)
 			else:
@@ -37,7 +50,7 @@ func lab_action(id):
 				lab_note = "Upgrade installed"
 				sound.fx(9)
 		"costume":
-			cursor = 8
+			cursor = 6 if boost_page else 8
 			if p.survival_time>=outfit_gate(): p.midnight ^= mask
 			else: lab_note = "Survive "+stopwatch(outfit_gate())+" to unlock Midnight"
 	lab_until = clock+2
@@ -47,31 +60,37 @@ func lab_menu():
 	heading("Baby Lab")
 	label("%d COINS"%p.coins,564,47,12,YELLOW,true)
 	var frame = int(clock*6)%4
-	for i in 6:
-		var x = 17+i*102
-		button("sample"+str(i),"",x,68,95,60)
-		portrait(9+i,frame if i==specimen else 0,Vector2(x+49,97),2.6)
-		label(str(i+2),x+17,123,10,INK if i==specimen else WHITE)
-		if p.gear & (1<<i): box(x+78,75,9,9,ICE)
-	var accent = Powers.COLORS[specimen]
+	var bank = p.boost if boost_page else p.gear
+	var offset = 4 if boost_page else 0
+	var index = specimen+offset
+	for i in range(2 if boost_page else 0,6):
+		var x = 17+(i-2)*154 if boost_page else 17+i*102
+		var width = 145 if boost_page else 95
+		button("sample"+str(i),"",x,68,width,60)
+		portrait(9+i+offset,frame if i==specimen else 0,Vector2(x+width/2,97),2.6)
+		label(str(i+2),x+17,123,10,INK if buttons.size()-1==cursor else WHITE)
+		if bank & (1<<i): box(x+width-17,75,9,9,ICE)
+	var accent = Powers.COLORS[index]
 	box(19,143,145,139,Color("221846"))
 	for j in 6: box(23,146+j*25,137,1,Color(accent,.16))
 	draw_arc(Vector2(91,212),59,clock,clock+4.7,32,accent,2)
-	portrait(9+specimen,frame,Vector2(91,212+3*sin(clock*5)),6.4)
-	label(Powers.NAMES[specimen],183,161,18,accent)
-	label(Powers.HELP[specimen],183,182,12,WHITE)
-	var enabled = p.gear & (1<<specimen)
+	portrait(9+index,frame,Vector2(91,212+3*sin(clock*5)),6.4)
+	label(Powers.NAMES[index],183,161,18,accent)
+	label(Powers.HELP[index],183,182,12,WHITE)
+	var equipped = loadout(specimen+1)
+	var enabled = bank & (1<<specimen)
 	var tier = p.lab_up[specimen]
-	label("Slot %d  /  %s   /   Tier %d/3"%[specimen+2, Powers.NAMES[specimen] if enabled else AMMO[specimen+1],tier],183,201,11,ICE)
+	label("Slot %d  /  %s   /   Tier %d/3"%[specimen+2, Powers.NAMES[equipped-9] if equipped>=9 else AMMO[specimen+1],tier],183,201,11,ICE)
 	button("equip","Restore" if enabled else "Equip",179,212,125,37)
 	button("research","Max tier" if tier==3 else "+%d px  $%d"%[8,75*(tier+1)],309,212,158,37)
 	var suit = "Midnight" if p.midnight & (1<<specimen) else "Classic"
 	button("costume",suit if p.survival_time>=outfit_gate() else "Suit "+stopwatch(outfit_gate()),472,212,152,37)
-	var tip = ["Blast range","Vortex range","Range and dance duration","Range and one extra arc","Range and freeze duration","Range and one more rocket"][specimen]
+	var tip = ["Blast range","Vortex range","Range and dance duration","Range and one extra arc","Range and freeze duration","Range and one more rocket","Turret range","Steal range","Reverse range","Rebate blast range"][index]
 	label(lab_note if clock<lab_until and lab_note!="" else "Upgrade / "+tip,183,272,11,YELLOW)
 	button("range","Firing range",18,302,203,40)
 	button("survival","Survival",226,302,190,40)
 	button("menu","Back",421,302,202,40)
+	button("bank","< Classic" if boost_page else "Boost >",12,23,151,38)
 
 func survival_menu():
 	heading("Survival")
@@ -92,6 +111,15 @@ func field_art():
 		var t = field.life/field.duration
 		var r = field.reach
 		match field.id:
+			15:
+				draw_arc(at,r,0,TAU,42,Color(color,.34),1)
+				portrait(15,int(age*8)%4,at,1.75)
+				label(str(4-field.fired),at.x,at.y-16,10,ICE,true)
+			16:
+				portrait(16,int(age*8)%4,field.car.pos-Vector2(0,21),1.4)
+			17:
+				for i in 3:
+					draw_arc(at,r*fmod(t*2+i*.33,1),0,TAU,36,Color(color,1-t),2)
 			9,10:
 				for i in (1 if p.lite else 3):
 					var distance = r*(1-fmod(t+i*.33,1))
@@ -123,7 +151,7 @@ func career():
 		label(rows[i][0],40,90+22*i,12,WHITE)
 		label(str(rows[i][1]),220,90+22*i,12,YELLOW)
 	sprite(hero_sheet(),hero_index()+int(clock*3)%2,80,86,Vector2(480,134),1.55)
-	label("1.3 medals",320,225,12,ICE,true)
+	label("Prestige %d    /    Rival wins %d   Lost %d"%[p.prestige,p.duels,p.losses],320,225,12,ICE,true)
 	for i in 3:
 		var title = profile.TITLES[i+8]
 		var x = 110+210*i

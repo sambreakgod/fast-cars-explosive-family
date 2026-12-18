@@ -104,7 +104,7 @@ def compose(index, session):
             add(offset+j*.04, .096*keys*envelope(t, .009, 1.45), pan)
             pad = np.sin(phase*1.003)+.45*np.sin(phase*.997)
             add(offset, .046*pad*envelope(t, .25, .68), -pan)
-        if index in (1, 4, 6, 7) and not breakdown:
+        if index in (1, 4, 6, 7, 12) and not breakdown:
             # Muted fifths, lightly driven, then rolled off like a speaker cabinet.
             for beat in [2, 6, 10, 11.5] if bar % 2 else [2, 7, 10]:
                 t = time(.31)
@@ -146,7 +146,7 @@ def compose(index, session):
                 hit = .14*lead*envelope(t,.003,8)
                 add(offset+beat,hit,.33)
                 add(offset+beat+2,.3*hit,-.36)
-        if index in (8,11) and not breakdown:
+        if index in (8,11,12) and not breakdown:
             # Double-tracked muted fifths with a longer turnaround.
             for beat in [0,3,6,7,10,13]:
                 for side in [-1,1]:
