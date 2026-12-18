@@ -1,4 +1,4 @@
-extends "res://scripts/lab.gd"
+extends "res://scripts/forever.gd"
 
 const LEVELS = ["music_level","fx_level","voice_level"]
 
@@ -17,21 +17,24 @@ func title_screen():
 	for i in 3:
 		var x = 27+int(fmod(clock*120+i*28,260))
 		box(x,79,11,1,WHITE)
-	for i in 8:
-		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
-			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
-	box(18,336,178,16,Color("0c0824cc"))
-	label("1.3    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
-
-	button("train","Learn to play",438,306,189,39)
-	button("street","Street Wars  1-2P",246,306,186,39)
-	button("arena","Maximum Carnage",410,260,217,39)
-	button("lab","Baby Lab",246,260,159,39)
-	button("survival","Survival",438,215,189,39)
+	draw_colored_polygon([Vector2(0,108),Vector2(263,108),Vector2(219,360),Vector2(0,360)],Color("0b0727bc"))
+	button("story","Story   /   %02d"%p.wave,23,117,163,36)
+	button("map","Map",188,117,72,36)
+	button("tour","World Tour",20,158,234,36)
+	button("arcade","Arcade",17,199,234,36)
+	button("garage","Garage",14,240,234,36)
+	button("settings","Settings",11,281,234,36)
+	draw_line(Vector2(14,326),Vector2(225,326),PINK,2)
+	label("1.4   /   Family Forever",16,345,11,ICE)
+	box(448,317,183,31,Color("0b0626de"))
+	label("$ %06d"%p.coins,540,338,13,YELLOW,true)
 
 func menus():
 	match screen:
 		"menu": title_screen()
+		"arcade": arcade()
+		"tour": tour_menu()
+		"theatre": theatre()
 		"street": street_menu()
 		"arena": arena_menu()
 		"lab": lab_menu()
@@ -146,7 +149,21 @@ func select(id):
 		if i==2: sound.speak(0,3)
 		profile.save()
 		return
-	if id.begins_with("sample") or id in ["equip","research","costume"]:
+	if id.begins_with("leg"):
+		var city = int(id.right(1))
+		var first = city*10+1
+		if p.route>=first:
+			tour_play(p.tour if (p.tour-1)/10==city else first)
+		else:
+			cursor = city
+			sound.fx(12)
+	elif id.begins_with("reel"):
+		var n = int(id.trim_prefix("reel"))
+		if scene_open(n): comic(n,true)
+		else:
+			cursor = n%6
+			sound.fx(12)
+	elif id.begins_with("sample") or id in ["equip","research","costume"]:
 		lab_action(id)
 	elif id.begins_with("titan"):
 		var choice = int(id.right(1))
@@ -214,6 +231,10 @@ func select(id):
 						p.paint = choice
 						break
 				profile.save()
+			"theatre":
+				cinema_page = int(screen=="tour")
+				change("theatre")
+			"flip": cinema_page = 1-cinema_page
 			"range": start(RANGE_MODE)
 			"survive": start(SURVIVAL)
 			"pursuit": start(PURSUIT)
@@ -267,10 +288,14 @@ func select(id):
 				cursor = 4
 				profile.save()
 			"endless": start(1)
-			"retry": start(mode,wave if replay else 0)
+			"retry": start(mode,wave if replay or mode==TOUR else 0)
 			"resume": change("drive")
 			"next":
-				if mode==0 and wave%10==0: comic(wave/10)
+				if mode==TOUR and wave%10==0:
+					wave+=1
+					begin_wave()
+					comic(6+tour_city())
+				elif mode==0 and wave%10==0: comic(wave/10)
 				else:
 					wave+=10 if mode==RUSH else 1
 					begin_wave()
@@ -415,6 +440,7 @@ func vehicle(c):
 	halo(pos+Vector2(0,14*z),z,Color(neon,.56))
 	if c.hit>0 and not p.lite:
 		pos = pos-Vector2(0,round(5*sin(c.hit*PI/.13)))
+	if c.get("captain",false): z*=1.26
 	var w = 20*z
 	var y = pos.y+15*z
 	var pulse = .5+.5*sin(age*10+c.lane)
@@ -450,7 +476,15 @@ func vehicle(c):
 		sprite(RIVALS,c.variant,48,40,pos,z,tint)
 		if c.variant==0: box(pos.x-7,pos.y-12*z,14,3,ICE if int(age*10)%2 else PINK)
 		if c.variant==1 and fmod(c.time,3.2)>2.55: label("!",pos.x,pos.y-17,16,YELLOW,true)
+	elif mode==TOUR:
+		sprite(IMPORTS,(c.kind if bad else CIV)+16*tour_city(),48,40,pos,z,tint)
 	else: sprite(CARS,c.kind if bad else CIV,48,40,pos,z,tint)
+	if c.get("captain",false): label("Captain",pos.x,pos.y-29*z,10,YELLOW,true)
+	if c.has("armor"):
+		if c.armor>0:
+			draw_arc(pos,21*z,0,TAU,22,ICE,2)
+			for side in [-1,1]: box(pos.x+side*16*z-2,pos.y-9*z,5,18*z,GREY)
+		label("VAN",pos.x,pos.y+22*z,9,ICE,true)
 	if c.get("ghost",false):
 		draw_arc(pos,22*z,0,TAU,18,Color(ICE,.66),2)
 	if bad and not p.lite:
@@ -462,6 +496,11 @@ func vehicle(c):
 		box(pos.x-w,pos.y-22*z,2*w,3,INK)
 		box(pos.x-w,pos.y-22*z,2*w*c.hp/c.maxhp,2,YELLOW)
 		draw_polyline([pos+Vector2(-5,-7),pos+Vector2(0,-3),pos+Vector2(-3,2)],INK,2)
+		if not p.lite:
+			var loss = 1.0-float(c.hp)/c.maxhp
+			for n in int(9*loss):
+				var spark = pos+Vector2(12*sin(n*23),-8-fmod(age*41+n*7,23))*z
+				box(spark.x,spark.y,3,3,Color(GREY,.64))
 		if c.hp<=c.maxhp*.5:
 			sprite(FIRE,int(age*12)%4,24,32,pos+Vector2(6,-11)*z,.56*z)
 			draw_polyline([pos+Vector2(-5,-7),pos+Vector2(-10,-4),pos+Vector2(-14,-5)],ICE,1)
@@ -543,7 +582,11 @@ func hud():
 	for i in 2: box(604+i*8,11,5,16,YELLOW)
 	box(0,289,640,71,INK)
 	label(ammo_name(ammo),12,301,10,YELLOW)
-	if mode==SURVIVAL: label("Boss in "+stopwatch(maxi(0,(powers.last_boss+1)*180-int(age)))+"   /   Perks "+str(powers.minute)+"   /   No repairs",174,301,11,ICE)
+	if mode==TOUR:
+		var report = FORECAST[tour_city()] if storm() else "Storm in %ds"%ceili(10-fmod(age,16))
+		var status = "Convoy %d/2   /   "%rescued+report
+		label(quote if boss_car!=null and quote_time>0 else status,165,301,10,ICE if not storm() else YELLOW)
+	elif mode==SURVIVAL: label("Boss in "+stopwatch(maxi(0,(powers.last_boss+1)*180-int(age)))+"   /   Perks "+str(powers.minute)+"   /   No repairs",174,301,11,ICE)
 	elif mode==RANGE_MODE: label("Range   /   Unlimited shots   /   Pause to exit",173,301,11,ICE)
 	elif street(): label("Bounties  %02d     /     "%patrol.count+("P2   IJKL + U   /   RT" if mode==DUO else "Stop the wanted racers"),165,301,11,ICE)
 	elif mode==WEEKLY: label(WEEK_TASKS[p.week%3]+("   %d/8"%precision_hits if p.week%3==2 else "   Failed" if (hurt if p.week%3==0 else escaped) else "   OK"),165,301,11,ICE)
@@ -558,14 +601,19 @@ func hud():
 		box(x,307,56,45,Color("30214e") if i!=ammo else Color("81406a"))
 		box(x,307,56,2,YELLOW if i==ammo else GREY)
 		portrait(weapon(i),int(age*7)%4 if i==ammo else 0,Vector2(x+27,326+int(sin(age*5+i)*2)),1.55,Color.WHITE if stock[i]!=0 else Color(.4,.4,.45))
-		label(str(i+1),x+3,320,9,WHITE)
-		label("INF" if stock[i]<0 else str(stock[i]),x+28,348,11,YELLOW if stock[i]!=0 else GREY,true)
+		if not touch and not p.large: label(str(i+1),x+3,320,9,WHITE)
+		if touch or p.large:
+			box(x+3,338,50,13,INK)
+			if i==ammo:
+				box(x,309,2,43,YELLOW)
+				box(x+54,309,2,43,YELLOW)
+		label("INF" if stock[i]<0 else str(stock[i]),x+28,349,13 if touch or p.large else 11,YELLOW if stock[i]!=0 else GREY,true)
 		if ammo==i and cooldown>0: box(x,350,56*cooldown/.8,2,PINK)
 	box(496,307,133,45,Color("40204d") if power<100 else PINK)
 	label("Family First",562,322,12,YELLOW,true)
 	box(504,328,117,6,INK)
 	box(504,328,117*(frenzy/8 if frenzy>0 else power/100),6,ICE)
-	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
+	label("%.1f SEC"%frenzy if frenzy>0 else ("TAP" if touch else "SPACE") if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
 	if slow_finish>0:
 		box(0,38,640,12,INK)
 		box(0,277,640,12,INK)
@@ -594,8 +642,8 @@ func hud():
 func boss_hud():
 	var c = boss_car
 	box(120,39,400,29,INK)
-	var title = TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[c.kind-10]
-	if c.time<1.5 and mode!=ARENA: title = "Boss / "+title
+	var title = KINGS[tour_city()] if mode==TOUR else TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[c.kind-10]
+	if c.time<1.5 and mode not in [ARENA,TOUR]: title = "Boss / "+title
 	label(title,128,52,11 if title.length()>20 else 12,YELLOW)
 	var status = boss_warning if c.warn else "Stage %d   %d HP"%[c.phase+1,ceili(c.hp)]
 	label(status,436,52,11,PINK if c.warn else ICE,true)
@@ -608,7 +656,7 @@ func boss_hud():
 			box(x,39,5,29,YELLOW if int(age*8)%2 else PINK)
 
 func draw_family():
-	var at = Vector2(tin,246)
+	var at = Vector2(tin,243)
 	var pose = int(age*3)%2
 	if not p.lite: at.y+=round(sin(age*4)*1.4-4*sin(maxf(0,throw_time)*PI/.31))
 	if walk_time>0: pose = [2,3,4,3][int(walk_time*12)%4]
@@ -621,10 +669,11 @@ func draw_family():
 		if c.pos.y>195 and abs(c.pos.x-tin)<48:
 			tint.a = .42
 			break
-	sprite(hero_sheet(),hero_index()+pose,80,86,at,1.0,tint)
-	trim(pose,at,1.0,tint)
+	var zoom = 1.1+(.038*sin(PI*throw_time/.31) if throw_time>0 and not p.lite else 0.0)
+	sprite(hero_sheet(),hero_index()+pose,80,86,at,zoom,tint)
+	trim(pose,at,zoom,tint)
 	if throw_time<=0:
-		portrait(weapon(ammo),int(age*6)%4,at+Vector2(0,-39+sin(age*7)*2),1.0,tint)
+		portrait(weapon(ammo),int(age*6)%4,at+Vector2(0,-43+sin(age*7)*2),1.0,tint)
 
 func draw_district():
 	var drift = round(sin(age*.35)*5)
@@ -642,13 +691,17 @@ func draw_district():
 func freeway():
 	var shake = 2 if flash>0 and not p.lite else 0
 	draw_set_transform(Vector2(sin(clock*180),cos(clock*160))*shake)
-	draw_texture_rect_region(CITY,Rect2(0,0,640,180),Rect2(area*680+20+round(sin(age*.23)*17),0,640,180))
+	draw_texture_rect_region(PANORAMA if mode==TOUR else CITY,Rect2(0,0,640,180),Rect2((tour_city() if mode==TOUR else area)*680+20+round(sin(age*.23)*17),0,640,180))
 	for i in 24:
 		box((i*91)%640,44+((i*43)%46),2,1,Color(ICE,.5+.49*sin(age*4+i)))
-	draw_district()
-	sprite(LANDMARKS,area,100,140,Vector2(124,113))
-	draw_texture_rect_region(ROAD,Rect2(0,0,640,290),Rect2(640*area,0,640,290))
-	weather()
+	if mode==TOUR:
+		draw_texture_rect_region(TURNPIKE,Rect2(0,0,640,290),Rect2(640*tour_city(),0,640,290))
+		tour_weather()
+	else:
+		draw_district()
+		sprite(LANDMARKS,area,100,140,Vector2(124,113))
+		draw_texture_rect_region(ROAD,Rect2(0,0,640,290),Rect2(640*area,0,640,290))
+		weather()
 	if street(): patrol_sky()
 	else: sky_traffic()
 	roadside()
@@ -660,7 +713,7 @@ func freeway():
 			box(x,y-41,3,42,INK)
 			box(x-12,y-41,26,3,INK)
 			box(x-10,y-40,22,2,ICE)
-	if area==1:
+	if area==1 and mode!=TOUR:
 		for i in (36 if p.lite else 110):
 			var at = Vector2(fposmod(i*79-age*60,640),fmod(i*17+age*193,288))
 			draw_line(at,at+Vector2(-2,6),Color(ICE,.35))
@@ -772,10 +825,10 @@ func boss_intro():
 		sprite(RIG_ART,titan,64,56,at,2.7)
 	else:
 		sprite(RIGS,area+5,72,48,at,3)
-		sprite(RIVALS if mode==SECRET else CARS,5 if mode==SECRET else 10+area,48,40,at,3)
+		sprite(RIVALS if mode==SECRET else IMPORTS if mode==TOUR else CARS,5 if mode==SECRET else 10+area+(16*tour_city() if mode==TOUR else 0),48,40,at,3)
 	label("BOSS   /   WAVE %02d"%wave,294,132,13,ICE)
-	label(TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[area],294,166,20,YELLOW)
-	label(TRICKS[titan] if mode==ARENA else "No plates. No mercy." if mode==SECRET else TAGLINES[area],294,193,12,WHITE)
+	label(KINGS[tour_city()] if mode==TOUR else TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else BOSS[area],294,166,20,YELLOW)
+	label(["No brakes on the beach","Premium fuel only","Born to burn"][tour_city()] if mode==TOUR else TRICKS[titan] if mode==ARENA else "No plates. No mercy." if mode==SECRET else TAGLINES[area],294,193,12,WHITE)
 	draw_set_transform(Vector2.ZERO)
 
 func draw_wrecks():
@@ -790,6 +843,9 @@ func draw_wrecks():
 			k = wreck.rig
 		var pos = wreck.pos
 		var scale_fx = (.72+.00215*(pos.y-80))*(1.64 if k>=10 else 1.0)
+		if mode==TOUR and wreck.variant<0:
+			sheet = IMPORTS
+			k+=16*tour_city()
 		var side = wreck.sign
 		if not p.lite: debris(pos,t,side,scale_fx)
 		var hop = minf(t/.64,1)

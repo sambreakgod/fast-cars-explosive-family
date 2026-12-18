@@ -1,3 +1,10 @@
+# Family Forever checks
+
+- Run tools/web.sh for both campaign simulations and the 33 World Tour checks. They cover 1.3 backup import, checkpoints, armour, weather, ambushes, unlocks, both endings and gallery isolation.
+- With build/web served on port 3000, run python tests/tour.py and python tests/browser.py. Verify World Tour, theatre, original story, map, menu, pause, retry and mobile HUD. Use tests/club.py, tests/street.py, tests/carnage.py and tests/lab.py for the Arcade routes.
+- On a phone, check that the armour ring and damage smoke remain distinct in each storm. Try the large target setting and controller navigation. Check film playback, skipping and returning to the gallery with reduced effects.
+- Play the three ten-wave legs and collect a badge in each city. After the alternate ending, watch through the credits and check both endings in the gallery. Revisit Miami and check that the original Story stars remain intact.
+
 # Babygeddon checks
 
 - Run tools/web.sh for the full suite including tests/lab.gd. The 45 lab checks exercise migration, all six launches, effect timing, range isolation, upgrades, no repairs, minute rewards, boss arrival, achievements and costume persistence.

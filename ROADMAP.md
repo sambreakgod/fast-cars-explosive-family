@@ -30,7 +30,7 @@ The candidate adds gamepad controls, portable saves with undo, a custom shop, a 
 
 ## 1.1 · Street Wars
 
-Solo police pursuits and local helicopter co-op add wanted cars, roadblocks, a dedicated guitar track and separate score records. Next, playtest co-op difficulty and controller hot-plug behaviour on hardware. Story cutscenes remain a future idea.
+Solo police pursuits and local helicopter co-op add wanted cars, roadblocks, a dedicated guitar track and separate score records. Next, playtest co-op difficulty and controller hot-plug behaviour on hardware. The story theatre arrived in 1.4.
 
 ## 1.2 · Maximum Carnage
 
@@ -39,6 +39,10 @@ Four standalone boss duels, collapsible flyovers and optional half-speed highlig
 ## 1.3 · Babygeddon
 
 Six interchangeable weapons, permanent research, a sandbox firing range and Survival are playable. Career tracks the new records and medals. Next, measure Survival run lengths with stock and upgraded kits, test simultaneous field effects on phones and tune the mix on small speakers.
+
+## 1.4 · Family Forever
+
+The original 50 waves and the 30-wave World Tour have independent checkpoints. New city art, music, weather, convoy rescues, ambushes, alternate endings and the replay theatre are playable. Next, compare convoy survival rates and test the menu and weather on small physical screens.
 
 ## Playtest
 

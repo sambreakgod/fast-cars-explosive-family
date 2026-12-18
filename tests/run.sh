@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 export FAMILY_TEST=isolated
-unset FAMILY_CAMPAIGN
+unset FAMILY_CAMPAIGN FAMILY_TOUR
 godot --headless --check-only -s scripts/game.gd
 timeout 90 godot --headless --script tests/smoke.gd 2>&1 | tee "$XDG_DATA_HOME/test.log"
 grep -q 'FAMILY TEST: .* 0 failures' "$XDG_DATA_HOME/test.log"
@@ -54,3 +54,11 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/lab.gd 2>&1 | tee "$XDG_DATA_HOME/lab.log"
 grep -q 'LAB: .* 0 failures' "$XDG_DATA_HOME/lab.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/lab.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/tour.gd 2>&1 | tee "$XDG_DATA_HOME/tour.log"
+grep -q 'TOUR: .* 0 failures' "$XDG_DATA_HOME/tour.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/tour.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+FAMILY_TOUR=1 FAMILY_CAMPAIGN=1 timeout 120 godot --headless --script tests/opening.gd 2>&1 | tee "$XDG_DATA_HOME/route.log"
+grep -q 'PASS tour' "$XDG_DATA_HOME/route.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/route.log" || exit 1

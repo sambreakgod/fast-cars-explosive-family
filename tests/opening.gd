@@ -14,12 +14,16 @@ func run():
 	game.set_process(false)
 	seed(2002)
 	var extended = OS.get_environment("FAMILY_CAMPAIGN")=="1"
+	var tour = OS.get_environment("FAMILY_TOUR")=="1"
 	if extended: game.p.up.fill(3)
-	game.start(0)
+	if tour:
+		game.tour_play(1)
+	else: game.start(0)
+	var end = 30 if tour else 50
 	var warned = false
 	var paired = false
 	var saw_combo = false
-	for wave in range(1,51 if extended else 6):
+	for wave in range(1,end+1 if extended else 6):
 		if wave>1: game.select("next")
 		if game.screen=="comic": game.select("skip")
 		for tick in 3600:
@@ -48,13 +52,13 @@ func run():
 			game.pointer(priority.pos,1,true,true)
 			game.pointer(priority.pos,1,false,true)
 		print("Wave %d, %.1fs, %d city, %d score, escapes %s, civilians hit %s"%[wave,game.age,game.hp,game.score,game.escaped,game.hurt])
-		if wave==50 and game.screen=="comic": game.select("skip")
-		if game.wave!=wave or game.screen!=("win" if wave==50 else "clear") or game.boss_car!=null:
+		if wave==end and game.screen=="comic": game.select("skip")
+		if game.wave!=wave or game.screen!=("win" if wave==end else "clear") or game.boss_car!=null:
 			quit(1)
 			return
 	if not (warned and paired and saw_combo):
 		printerr("Expected a boss warning, paired traffic and combo")
 		quit(1)
 		return
-	print("PASS campaign" if extended else "PASS opening five waves")
+	print("PASS tour" if tour else "PASS campaign" if extended else "PASS opening five waves")
 	quit()
