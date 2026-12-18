@@ -20,6 +20,11 @@ Run from the project root after importing in Godot. The test runner uses an isol
 - [x] Run the extended tests/opening.gd campaign through tests/run.sh with tier-three upgrades, civilian traffic, touch targeting and active cooldowns. The simulated player reads vehicle state and avoids projected civilian hits. A separate opening run uses no upgrades.
 - [x] Run `python tests/offline.py` after the web build. The test serves a nested path, waits for service worker activation, stops the HTTP server, disables network access and reloads the game in Chromium.
 
+## Audio checks
+
+- Run `tests/run.sh` to check imported loops, crossfade completion, saved levels, master mute and returning to a paused wave.
+- Serve the web export on port 3000 and run `python tests/browser_audio.py`. This records the browser mix while firing, checks sampled peaks and verifies silence and recovery using the pause mixer. Inspect `build/checks/gameplay.webm` and `build/checks/mixer.png` for the result.
+
 ## Release playtest still needed
 
 - [ ] Install on a physical phone and relaunch in airplane mode. Confirm a later release replaces the cached game after closing all tabs.
