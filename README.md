@@ -21,6 +21,12 @@ Boss introductions pause traffic briefly. As bosses take damage they transform, 
 
 Every sixth wreck in a wave drops a crate. Bosses drop repairs. Tap the crate, click it or move Tin underneath to catch it. A red cross restores up to 12 defence, lightning grants six seconds of faster shots and gold ammo adds a special delivery. Uncollected drops expire. Reduced effects limits wrecks and rain and turns off debris, shake and flashes.
 
+## Audio mixer
+
+Open **Settings → Audio mixer** or pause a wave and select **Audio mixer**. Use the minus and plus buttons to adjust music, effects and voices in 10% steps. Master mute preserves all three levels. Music and effects start at 70%. Synthetic voices start muted and dialogue captions stay visible. Settings save automatically.
+
+The soundtrack uses sixteen-bar stereo loops with a half-second crossfade between tracks. Pausing lowers the current track and keeps its place. Opening the mixer restores the gameplay volume for preview.
+
 ## Driving tips
 
 The first three waves introduce predictable racers and paired targets. Hit one early while the pair is close enough to chain. Watch for the boss warning above the road on wave five. The segmented bar shows the boss's health and next move. The family fades when traffic approaches the bridge so you can see late targets.

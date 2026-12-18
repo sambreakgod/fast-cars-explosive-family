@@ -1,5 +1,7 @@
 extends "res://scripts/show.gd"
 
+const LEVELS = ["music_level","fx_level","voice_level"]
+
 func title_screen():
 	draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	for n in 60:
@@ -39,6 +41,7 @@ func menus():
 				label("The family lives to drive another day.",320,132,14,WHITE,true)
 				button("retry","Play again",210,186)
 			button("menu","Main menu",210,254)
+			if screen=="pause": button("mixer","Audio mixer",210,293)
 		"garage": garage()
 		"scores":
 			heading("Local records")
@@ -52,12 +55,27 @@ func menus():
 			button("menu","Back",210,312)
 		"settings":
 			heading("Settings")
-			for i in 4:
-				var key = ["sound","assist","crt","lite"][i]
-				button(key,["Audio","Touch assist","CRT lines","Reduced effects"][i]+("   ON" if p[key] else "   OFF"),159,65+i*34,322,31)
+			button("mixer","Audio mixer",159,65,322,31)
+			for i in 3:
+				var key = ["assist","crt","lite"][i]
+				button(key,["Touch assist","CRT lines","Reduced effects"][i]+("   ON" if p[key] else "   OFF"),159,99+i*34,322,31)
 			button("difficulty","Difficulty / "+DIFFICULTIES[p.difficulty],159,201,322,31)
 			button("fullscreen","Fullscreen   /   F",159,238,322,34)
 			button("menu","Back",210,292)
+		"mixer":
+			heading("Audio mixer")
+			button("sound","Master   "+("ON" if p.sound else "OFF"),188,68,264,33)
+			for i in 3:
+				var y = 119+i*54
+				var amount = p[LEVELS[i]]
+				label(["Music","Effects","Voices"][i],72,y+24,15,WHITE)
+				button("less"+str(i),"-",187,y,64,36)
+				for tick in 10:
+					box(264+tick*15,y+10,12,16,ICE if p.sound and tick<amount else GREY)
+				button("more"+str(i),"+",425,y,64,36)
+				label(str(amount*10)+"%",504,y+24,15,YELLOW)
+			label("Dialogue captions stay on",320,286,11,ICE,true)
+			button(mixer_from,"Back",210,300,220,34)
 		"challenges":
 			heading("Challenges")
 			for i in 3:
@@ -74,8 +92,19 @@ func menus():
 			button("menu","Back",210,298)
 
 func select(id):
-	sound.fx(9)
+	if screen!="mixer": sound.fx(13)
 	cursor = 0
+	if id.begins_with("less") or id.begins_with("more"):
+		var i = int(id.right(1))
+		var up = id.begins_with("more")
+		var key = LEVELS[i]
+		p[key] = clampi(p[key]+(1 if up else -1),0,10)
+		cursor = 1+i*2+int(up)
+		sound.configure(p)
+		if i==1: sound.fx(9)
+		if i==2: sound.speak(0,3)
+		profile.save()
+		return
 	if id.begins_with("city"):
 		district = int(id.right(1))
 		cursor = district
@@ -106,6 +135,9 @@ func select(id):
 		match id:
 			"map":
 				district = ((wave if replay and screen=="clear" else p.wave)-1)/10
+				change(id)
+			"mixer":
+				mixer_from = screen
 				change(id)
 			"fullscreen": toggle_fullscreen()
 			"garage":
@@ -138,7 +170,7 @@ func select(id):
 				profile.save()
 			"sound","assist","crt","lite":
 				p[id] = not p[id]
-				sound.enabled = p.sound
+				sound.configure(p)
 				cursor = ["sound","assist","crt","lite"].find(id)
 				profile.save()
 			_: change(id)
@@ -182,6 +214,7 @@ func _input(event):
 			cursor = 0
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
+			elif screen=="mixer": change(mixer_from)
 			elif screen=="garage": change(garage_from)
 			elif screen=="comic": advance(true)
 			else: change("menu")

@@ -1,58 +1,165 @@
-"""Original mono arcade loops and effects, synthesized with NumPy and ffmpeg."""
-import subprocess, numpy as np
-rng=np.random.default_rng(2000)
-rate=22050
-def write(name,x):
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(rate),'-ac','1','-i','-','-c:a','libvorbis','-q:a','4','audio/'+name+'.ogg'],input=np.tanh(x).astype('f').tobytes(),check=True)
-def sin(f,t): return np.sin(2*np.pi*f*t)
-for a,bpm in enumerate([112,122,130,136,118,144,164,154]):
-    step=15/bpm
-    song=np.zeros(round(128*step*rate))
-    for n in range(128):
-        t=np.arange(round(step*rate*4))/rate
-        note=[0,0,3,-2,0,7,5,3][(n//16+a)%8]+[0,2,-3,4,-2,5,0,3][a]
-        f=55*2**(note/12)
-        h=n%16
-        noise=rng.normal(size=len(t))
-        x=noise*np.exp(-t*(38 if h%2 else 110))*.14
-        if h in [0,3,7,10,14]: x+=1.4*sin(46+110*np.exp(-t*28),t)*np.exp(-t*14)
-        if h in [4,12]: x+=(noise*.54+sin(177,t)*.48)*np.exp(-t*21)
-        if h in [0,2,3,6,8,10,11,14]:
-            x+=.52*sin(f,t)*np.exp(-t*6)
-            x+=.27*np.tanh(4*(sin(2*f,t)+sin(3.005*f,t)+.25*sin(4*f,t)))*np.exp(-t*(7 if h%4 else 4))
-        if h%4==2 or (n>63 and h%2):
-            g=f*2**(([12,19,24,27,22,19,15,17][(n//2+a)%8])/12)*2
-            x+=.19*(sin(g,t)+sin(g*1.007,t)+.3*sin(g*2,t))*np.exp(-t*8)
-        # Palm-muted power chords, offbeat open hats and a half-time breakdown.
-        if h in ([0,3,6,10,12,15] if n<96 else [0,6,10]):
-            root=f*(1 if h!=15 else 2**(-2/12))
-            strings=sum(sin(root*ratio,t) for ratio in (1,1.006,1.498,2,3.005))
-            palm=np.exp(-t*(6 if h==0 else 19))
-            x+=.41*np.tanh(strings*2.7)*palm+.22*sin(root,t)*palm
-        if n%32 in (26,29,31):
-            x+=.24*np.diff(noise,prepend=0)*np.exp(-t*13)
-        if h in (0,8):
-            x+=.52*sin(49+130*np.exp(-t*39),t)*np.exp(-t*12)
-        song[(round(n*step*rate)+np.arange(len(t)))%len(song)]+=x
-    write('track'+str(a),song+.17*np.roll(song,round(3*step*rate)))
-for i in range(16):
-    t=np.arange(int(.54*rate))/rate
-    noise=rng.normal(size=len(t))
-    f=310+71*i
-    x=sin(f*(1+1.2*t+.08*sin(9+i,t)),t)*np.exp(-t*9)
-    if i==8:
-        x=(noise*.75+1.6*sin(54+92*np.exp(-t*22),t))*np.exp(-t*7)
-        for j in range(4):
-            u=np.maximum(0,t-.04*(j+1))
-            x+=.4*sin(470+211*j,u)*np.exp(-u*22)
-    if i==9: x=sin(660+330*(t>.09)+330*(t>.16),t)*np.exp(-t*6)
-    if i==10:
-        phase=np.cumsum(58+310*t-73*(t>.3))/rate
-        x=.57*np.tanh(2*sin(1,phase)+sin(2,phase)+.7*sin(3,phase))
-        x+=.12*noise*sin(21,t)*np.exp(-abs(t-.3)*16)
-    if i==11: x=(noise*.25+sin(1450-800*t,t))*.4
-    if i==12: x=(noise+sin(88,t))*.6*np.exp(-t*4)
-    if i==13: x=sin(350+80*sin(11,t),t)*.5
-    if i==14: x=noise*sin(17,t)*np.exp(-t*6)
-    if i==15: x=sin(110+15*sin(9,t),t)+.3*sin(230,t)
-    write('fx'+str(i),x*np.clip((.54-t)*16,0,1))
+"""Original stereo breakbeats and arcade foley. Requires NumPy, SciPy and FFmpeg."""
+import subprocess
+import numpy as np
+from scipy.signal import butter, sosfilt
+
+rng = np.random.default_rng(2000)
+rate = 44100
+tau = 2*np.pi
+
+
+def write(name, samples, peak):
+    samples *= peak / np.max(np.abs(samples))
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le',
+                    '-ar', str(rate), '-ac', str(1 if samples.ndim == 1 else 2),
+                    '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', 'audio/'+name+'.ogg'],
+                   input=samples.astype('<f4').tobytes(), check=True)
+
+
+def time(length):
+    return np.arange(round(rate*length))/rate
+
+
+def envelope(t, attack, decay):
+    return (1-np.exp(-t/attack))*np.exp(-decay*t)*np.clip((t[-1]-t)/.025, 0, 1)
+
+
+def noise(t, low, high):
+    band = butter(2, [low, high], btype='bandpass', fs=rate, output='sos')
+    x = sosfilt(band, rng.normal(size=len(t)))
+    return x/np.std(x)
+
+
+def glide(t, start, end, speed):
+    return np.sin(tau*(end*t + (start-end)*(1-np.exp(-speed*t))/speed))
+
+
+def hz(note):
+    return 440*2**((note-69)/12)
+
+
+# Tonic, tempo, eight-bar progression, syncopated kick pattern and lead contour.
+sessions = [
+    (38, 94,  'iVIvViIV', [0, 6, 10],       [7, 10, 12, 3, 2]),
+    (33, 108, 'iVIviIVv', [0, 3, 7, 10],    [12, 7, 3, 5, 10]),
+    (35, 114, 'iIvViIvV', [0, 6, 9, 14],    [3, 2, 7, 12, 10]),
+    (40, 126, 'iVvIiVvV', [0, 4, 8, 12],    [7, 12, 14, 15, 10]),
+    (36, 102, 'ivIViVIv', [0, 5, 7, 10],    [10, 7, 5, 3, 7]),
+    (37, 128, 'iIviIVvi', [0, 3, 8, 11],    [12, 14, 7, 3, 2]),
+    (34, 144, 'iiIViiVv', [0, 3, 6, 8, 14], [0, 7, 12, 10, 3]),
+    (38, 136, 'IiVvIiVv', [0, 4, 8, 12],    [12, 15, 19, 17, 14]),
+]
+# Bass intervals and close keyboard voicings in natural minor.
+harmony = {'i': (0, [3, 7, 10, 14]), 'I': (-4, [3, 7, 8, 12]),
+           'V': (-2, [2, 5, 10, 12]), 'v': (5, [3, 5, 8, 12])}
+
+
+def compose(index, session):
+    tonic, bpm, progression, kicks, motif = session
+    step = 15/bpm
+    song = np.zeros((round(256*step*rate), 2))
+
+    def add(pos, x, pan=0):
+        start = round(pos*step*rate) % len(song)
+        stereo = x[:, None]*np.sqrt([1-pan, 1+pan])
+        count = min(len(x), len(song)-start)
+        song[start:start+count] += stereo[:count]
+        song[:len(x)-count] += stereo[count:]
+
+    for bar in range(16):
+        offset = bar*16
+        root, chord = harmony[progression[bar % 8]]
+        breakdown = bar in (8, 9)
+        for beat in ([0] if breakdown else kicks):
+            t = time(.35)
+            add(offset+beat, .72*glide(t, 161, 49, 44)*envelope(t, .001, 13))
+        for beat in ([8] if breakdown else [4, 12]):
+            t = time(.28)
+            snare = (.26*glide(t, 223, 168, 55)+.13*noise(t, 700, 6100))*envelope(t, .001, 19)
+            add(offset+beat+.027, snare)
+            add(offset+beat+.11, snare*.32, .35)
+        for beat in range(0, 16, 4 if breakdown else 2):
+            t = time(.21)
+            hat = noise(t, 4900, 10600)*envelope(t, .001, 19 if beat == 14 else 62)
+            add(offset+beat+(.07 if beat % 4 else 0), hat*rng.uniform(.027, .049), .32)
+        if bar % 4 == 3:
+            for beat in [13, 14.5, 15.5]:
+                t = time(.17)
+                add(offset+beat, .2*glide(t, 170, 93, 16)*envelope(t, .002, 22), -.38)
+        for beat, duration, shift in [(0, 5, 0), (6, 1.6, 12), (8, 4, 0), (13, 2, 7)]:
+            if breakdown and beat: continue
+            t = time(step*duration)
+            phase = tau*hz(tonic+root+shift)*t
+            bass = np.sin(phase)+.32*np.sin(2*phase)+.11*np.sin(3*phase)
+            add(offset+beat, .33*bass*envelope(t, .016, 2.7))
+        for j, note in enumerate(chord):
+            t = time(step*18)
+            phase = tau*hz(tonic+24+note)*t
+            keys = np.sin(phase+.48*np.sin(phase*2)*np.exp(-t*5))
+            pan = [-.6, .32, -.24, .58][j]
+            add(offset+j*.04, .096*keys*envelope(t, .009, 1.45), pan)
+            pad = np.sin(phase*1.003)+.45*np.sin(phase*.997)
+            add(offset, .046*pad*envelope(t, .25, .68), -pan)
+        if index in (1, 4, 6, 7) and not breakdown:
+            # Muted fifths, lightly driven, then rolled off like a speaker cabinet.
+            for beat in [2, 6, 10, 11.5] if bar % 2 else [2, 7, 10]:
+                t = time(.31)
+                phase = tau*hz(tonic+root+12)*t
+                chord_hit = np.tanh(1.4*(np.sin(phase)+.72*np.sin(phase*1.5)+.2*np.sin(phase*3)))
+                amp = sosfilt(butter(2, 2300, fs=rate, output='sos'), chord_hit)
+                add(offset+beat, .16*amp*envelope(t, .004, 14), -.42)
+        if bar % 2 == 0 and bar != 8:
+            for j, beat in enumerate([2, 5, 10, 15, 22] if bar < 8 else [0, 3, 7, 14, 19]):
+                t = time(.98)
+                phase = tau*hz(tonic+24+motif[j])*t
+                lead = (.12*np.sin(phase)+.04*np.sin(phase*2.002))*envelope(t, .013, 4.6)
+                add(offset+beat, lead, -.18)
+                add(offset+beat+3, lead*.29, .54)
+                add(offset+beat+6, lead*.12, -.6)
+    write('track'+str(index), song, .71)
+
+
+def effect(i):
+    t = time([.19, .28, .34, .22, .21, .39, .27, .46, .68, .29, .68, .38, .36, .11, .39, .33][i])
+    env = envelope(t, .005, 7)
+    if i < 8:
+        low = [145, 205, 94, 170, 240, 310, 220, 72][i]
+        whoosh = noise(t, 320, 1900)*t*np.exp(-t*20)*9
+        x = .55*glide(t, low, low*2.4, 14)*env+whoosh
+        if i in (1, 6):
+            x += np.roll(x, int(rate*.076))*.62
+        if i == 5:
+            x += .32*np.sin(tau*low*1.5*t)*env*(1+np.sin(tau*13*t))
+    elif i == 8:
+        x = (glide(t, 141, 43, 28)+.43*noise(t, 60, 410))*envelope(t, .002, 7.6)
+        x += .29*noise(t, 670, 4200)*envelope(t, .001, 21)
+        x += .18*noise(t, 110, 680)*envelope(t, .07, 5)
+    elif i == 9:
+        x = np.zeros_like(t)
+        for j, f in enumerate([440, 660, 880]):
+            u = np.maximum(0, t-.057*j)
+            x += np.sin(tau*f*u)*envelope(u, .006, 19)
+    elif i == 10:
+        phase = tau*np.cumsum(54+104*t-37/(1+np.exp(-85*(t-.38))))/rate
+        x = (np.sin(phase)+.42*np.sin(2*phase)+.23*np.sin(3*phase)+.08*noise(t, 170, 820))
+        x *= np.sin(np.pi*t/t[-1])**2
+    elif i == 11:
+        x = (.36*glide(t, 870, 490, 6)+noise(t, 820, 2100))*envelope(t, .04, 5)
+    elif i == 12:
+        x = (glide(t, 147, 73, 15)+.38*noise(t, 210, 1450))*env
+        for f in [390, 628, 993]:
+            x += .12*np.sin(tau*f*t)*envelope(t, .002, 15)
+    elif i == 13:
+        x = glide(t, 550, 335, 32)*envelope(t, .002, 42)
+    elif i == 14:
+        x = noise(t, 630, 3400)*(1+.65*np.sin(tau*17*t))*env
+    else:
+        x = glide(t, 300, 138, 18)*env
+    write('fx'+str(i), x*envelope(t, .001, 0), .62)
+
+
+if __name__ == '__main__':
+    for i, session in enumerate(sessions):
+        compose(i, session)
+    for i in range(16):
+        effect(i)

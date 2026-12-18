@@ -20,6 +20,7 @@ const WALK = 16
 var profile = preload("res://scripts/profile.gd").new()
 @onready var sound = $Sound
 var p
+var mixer_from = "settings"
 var screen = "menu"
 var mode = 0
 var wave = 1
@@ -88,7 +89,7 @@ func _ready():
 	profile.load_save()
 	profile.unlocked.connect(notify_unlock)
 	p = profile.data
-	sound.enabled = p.sound
+	sound.configure(p)
 
 func _notification(what):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and screen == "drive":
@@ -693,7 +694,10 @@ func _process(dt):
 		if notice_time<=0:
 			notices.pop_front()
 			notice_time = 2.3
-	sound.music(7 if screen=="drive" and frenzy>0 else 6 if screen=="drive" and wave%5==0 else area+1 if screen=="drive" else 0)
+	var paused = screen=="pause" or (screen=="mixer" and mixer_from=="pause")
+	var racing = screen=="drive" or paused
+	var track = 7 if frenzy>0 else 6 if wave%5==0 else area+1
+	sound.music(track if racing else 0,dt,screen=="pause")
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
