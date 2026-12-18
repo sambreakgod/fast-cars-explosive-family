@@ -7,8 +7,8 @@ const BOSS = ["Brian O'Chrome","Johnny Tran-sistor","The Rocker","Dom Torettoast
 const UP = ["Cyborg arm","Fire rate","Blast radius","Shot speed","Ammo capacity","Family charge","City armour"]
 const LINES = [
 	["Special delivery!","You've just been fathered!","Who's your daddy?","Family first!","I live my life one nappy at a time!"],
-	["Aim properly, you idiot!","Here come the twins!","I'm not doing this again!","You better be changing that one!"],
-	["Humanity lacks sufficient horsepower.","Family detected. Initiating unnecessary monologue.","You cannot defeat my aftermarket exhaust.","Emissions regulations are for the weak."]]
+	["Aim properly, you idiot!","Here come the twins!","I'm not doing this again!","You better be changing that one!","Nice shot! Did you mean to do that?","Try aiming at the ones with engines!"],
+	["Humanity lacks sufficient horsepower.","Family detected. Initiating unnecessary monologue.","You cannot defeat my aftermarket exhaust.","Emissions regulations are for the weak.","I paid extra for those rims.","Recalculating my life choices."]]
 const CIV = 15
 const WALK = 16
 var profile = preload("res://scripts/profile.gd").new()
@@ -53,6 +53,14 @@ var banner = ""
 var banner_time = 0.0
 var quote = ""
 var quote_time = 0.0
+var last_tin = 320.0
+var walk_time = 0.0
+var throw_time = 0.0
+var combo_time = 0.0
+var combo_text = ""
+var boss_warning = ""
+var boss_car = null
+var impact_sound = 0.0
 var dirty = false
 var save_timer = 0.0
 
@@ -69,6 +77,7 @@ func _notification(what):
 
 func change(page):
 	screen = page
+	if page!="drive": sound.radio.stop()
 	held = -1
 	dragging = -1
 	profile.save()
@@ -103,12 +112,21 @@ func begin_wave():
 	cooldown = 0
 	ammo = 0
 	tin = 320
+	last_tin = tin
+	throw_time = 0
+	walk_time = 0
+	combo_time = 0
+	boss_car = null
+	boss_warning = ""
+	impact_sound = 0
 	hurt = false
 	escaped = false
 	boss_lost = false
 	ending = false
+	clear_delay = 0.0
 	boss_pending = wave%5==0
-	scheduled = 20+roundi(4*sqrt(wave))+int(wave*.32)
+	# Teach the pattern with pairs before increasing lane pressure.
+	scheduled = 21+mini(18,wave*2)+int(maxi(0,wave-9)*.45)
 	if boss_pending:
 		scheduled = int(scheduled*.55)
 	remaining = scheduled
@@ -131,8 +149,7 @@ func announce(msg):
 
 func say(who,index):
 	quote = ["Tin","Michelle","NOS-2000"][who]+" > "+LINES[who][index]
-	quote_time = 2.4
-	sound.fx([15,13,15][who], [1.4,1.1,.8][who])
+	quote_time = sound.speak(who,index)
 
 func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
@@ -157,14 +174,31 @@ func pick(i):
 	else:
 		announce("Empty!")
 
+func release_point():
+	return Vector2(tin+21,222)
+
+func flight_time(dest):
+	if ammo==4: return .075
+	return (.15+dest.distance_to(release_point())/1100)/(1+.17*level(3))
+
+func arc_position(shot,t):
+	if shot.stick!=null: return shot.end
+	var height = clampf(shot.time*150,8,65)
+	return shot.from.lerp(shot.end,t)-Vector2(0,4*height*t*(1-t))
+
 func target():
 	var pos = aim
 	if touch and p.assist:
-		var best = 26.0
+		var best = 30.0
 		for c in cars:
 			if hostile(c) and aim.distance_to(c.pos)<best:
 				best = aim.distance_to(c.pos)
-				pos = c.pos
+				# Project the selected lane forward for the duration of the throw.
+				var dt = maxf(0,flight_time(c.pos)-maxf(0,c.stun))
+				var velocity = c.speed*(.68+.0042*(c.y-80))*(.74 if frenzy>0 else 1.0)
+				var y = minf(275,c.y+velocity*(dt+1.25*clampf(c.boost,0,dt)))
+				var lane = move_toward(c.lane,c.goal,dt*(3 if c.boss else 1.5))
+				pos = Vector2(lane_x(lane,y),y)
 	if mode==4 and fmod(age,12)>9:
 		pos.x += 26*sin(age*4)
 	return pos.clamp(Vector2(8,80),Vector2(632,286))
@@ -172,18 +206,17 @@ func target():
 func fire():
 	if ending or cooldown>0 or stock[ammo]==0:
 		return
-	var origin = Vector2(tin,253)
+	throw_time = .31
+	var origin = release_point()
 	var dest = target()
-	var flight = (.17+dest.distance_to(origin)/1200)/(1+.17*level(3))
-	if ammo==4:
-		flight = .075
+	var flight = flight_time(dest)
 	for side in ([-1,1] if ammo==1 else [0]):
 		var end = dest+Vector2(side*(22+.1*(dest.y-80)),0)
 		shots.append({"from":origin,"end":end,"life":0.0,"time":flight,"id":ammo,"stick":null,"jumps":3 if ammo==6 else 0})
 	sound.fx(ammo)
 	if ammo==1:
 		say(1,1)
-	elif randf()<.085:
+	elif quote_time<=0 and randf()<.085:
 		say(0,[0,1,2,4].pick_random())
 	if stock[ammo]>0:
 		stock[ammo]-=1
@@ -217,7 +250,8 @@ func spawn(kind,lane=-1,y=84.0):
 		c.pos = Vector2(-5,y)
 	elif boss:
 		c.speed = 5.6 if kind==12 or kind==14 else 7.3
-		announce(BOSS[kind-10])
+		boss_car = c
+		announce("Boss  /  "+BOSS[kind-10])
 		say(2,1)
 	elif kind==7:
 		c.speed*=1.55
@@ -233,15 +267,25 @@ func traffic(dt):
 		var kind = randi_range(0,mini([5,6,7,8,9][area],1+int(wave/2)))
 		if area==2 and randf()<.35: kind = 3
 		if area==3 and randf()<.35: kind = [2,7].pick_random()
-		spawn(kind)
+		var order = scheduled-remaining
+		if wave<=3 and order<4:
+			kind = 0 if order<3 else 1
+		var lead = spawn(kind)
 		remaining-=1
-		next_spawn+=43.0/scheduled
+		# A side-by-side pair creates a deliberate two-car shot. Keep the last spawn on schedule.
+		if remaining>=2 and order%(6 if wave<4 else 5)==1:
+			var side = 1 if lead.lane<3 else -1
+			var lane = int(lead.lane)+side
+			if not cars.any(func(c):return c.lane==lane and c.y<115):
+				spawn(0,lane)
+				remaining-=1
+		next_spawn = .4+46.5*(scheduled-remaining)/scheduled
 	if boss_pending and age>7:
 		boss_pending = false
 		spawn(10+area,2)
 	if not ending and age>=next_civ:
 		spawn(CIV)
-		next_civ+=randf_range(4,7)*(.4 if mode==2 else 1.0)
+		next_civ+=randf_range(4,7)*(.4 if mode==2 else 1.3 if wave<=2 else 1.0)
 	if not ending and age>=next_walk:
 		spawn(WALK,0,[227,282].pick_random())
 		next_walk+=18
@@ -279,6 +323,7 @@ func traffic(dt):
 			if hostile(c):
 				escaped = true
 				boss_lost = boss_lost or c.boss
+				if c.boss: boss_car = null
 				penalty(30 if c.boss else 10 if c.kind in [2,6,9] else 5,c.pos)
 				if hp<=0: return
 
@@ -287,9 +332,11 @@ func boss_move(c,dt):
 	var phase = int(3*(1-float(c.hp)/c.maxhp))
 	if c.action<=1.5 and c.warn==0:
 		c.warn = 1
-		announce(["Nitro swerve!","Incoming racers!","Armour charge!","Family convoy!",["Nitro rush!","Drone convoy!","Shield surge!"][phase]][c.kind-10])
+		sound.fx(14)
+		boss_warning = ["Nitro swerve!","Incoming racers!","Armour charge!","Family convoy!",["Nitro rush!","Drone convoy!","Shield surge!"][phase]][c.kind-10]
 	if c.action>0: return
 	c.warn = 0
+	boss_warning = ""
 	c.action = 5.2-phase*.7
 	if c.kind in [11,13] or (c.kind==14 and phase==1):
 		for side in [-1,1]:
@@ -309,6 +356,7 @@ func boss_move(c,dt):
 func penalty(cost,pos):
 	hp = maxi(0,hp-cost)
 	combo = 0
+	combo_time = 0
 	flash = .2
 	pop(pos,"-%d CITY"%cost)
 	sound.fx(12)
@@ -321,7 +369,9 @@ func pop(pos,msg):
 func burst(pos,size,baby=-1):
 	effects.append({"pos":pos,"life":0.0,"text":"","size":size,"baby":baby})
 	flash = maxf(flash,.08)
-	sound.fx(8,randf_range(.86,1.22))
+	if impact_sound<=0:
+		sound.fx(8,randf_range(.86,1.12))
+		impact_sound = .06
 
 func nearest(pos,limit):
 	var result = null
@@ -378,7 +428,7 @@ func explode(pos,id,rescue=true):
 				penalty(25 if c.kind==WALK else 10,c.pos)
 				pop(c.pos+Vector2(0,-14),"EJECT!")
 				effects.append({"pos":c.pos,"life":0.0,"size":0,"text":"","baby":8})
-				say(1,[0,2,3].pick_random())
+				say(1,[0,2,3,5].pick_random())
 				if hp<=0: return
 				continue
 			if id==5 and chain==0:
@@ -399,7 +449,9 @@ func explode(pos,id,rescue=true):
 			if p.kills==1: profile.award(0)
 			if p.kills==100: profile.award(1)
 			if c.boss:
+				boss_car = null
 				announce("Boss totalled!  +3000")
+				say(2,5)
 				sound.fx(12)
 			if c.kind==14 and wave==50 and mode==0: profile.award(6)
 			var value = 100+int(c.y<133)*50+int(c.boost>0 or c.kind==7)*50+50*(kills-1)+int(chain>0)*75+int(c.boss)*3000
@@ -407,20 +459,25 @@ func explode(pos,id,rescue=true):
 			points(value)
 			profile.earn(30 if c.boss else 2)
 			power = minf(100,power+(4+multiplier())*(1+level(5)*.18))
-			burst(c.pos,60 if c.boss else 26)
+			burst(c.pos,81 if c.boss else 35)
 			pop(c.pos,"+%d"%value)
 			todo.append(c.pos)
 			if combo in [3,6,10,20]:
-				announce("Family combo  x%d!"%multiplier())
+				combo_text = {3:"Double trouble",6:"Triple threat",10:"Road royalty",20:"Family legend"}[combo]
+				combo_time = 1.45
+				sound.fx(9,1+.04*multiplier())
+				if quote_time<=0: say(1,4)
 			if randf()<.13:
 				var gift = randi_range(1,6) if randf()<.94 else 7
 				stock[gift] = mini(stock[gift]+1,capacity(gift))
 				pop(c.pos-Vector2(0,13),"+ "+AMMO[gift])
 		chain+=1
-		size = 55 if id==3 else 39
+		size = 55 if id==3 else 47
 		damage = 1
 	if kills>=10 and secondary>0: profile.award(3)
-	if kills>=3: announce("%d car pileup!"%kills)
+	if kills>=2:
+		announce("%d car pileup!"%kills)
+		if quote_time<=0: say(2,4)
 
 func finish_wave():
 	if boss_lost:
@@ -452,6 +509,9 @@ func _process(dt):
 	if screen!="drive": return
 	dt = minf(dt,.08)
 	age+=dt
+	throw_time-=dt
+	combo_time-=dt
+	impact_sound-=dt
 	banner_time-=dt
 	quote_time-=dt
 	flash-=dt
@@ -463,7 +523,9 @@ func _process(dt):
 		dirty = false
 		save_timer = 2
 	var direction = int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
-	tin = clampf(tin+direction*dt*270,26,614)
+	tin = clampf(tin+direction*dt*270,40,600)
+	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
+	last_tin = tin
 	traffic(dt)
 	if screen!="drive": return
 	if held>=0: fire()

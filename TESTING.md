@@ -5,13 +5,15 @@ Run from the project root after importing in Godot. The test runner uses an isol
 ## Automated coverage
 
 - [x] Run tools/web.sh using Godot 4.7.2. Check import, script parsing, test exit status, non-empty export files and disabled threading.
-- [x] Run tests/run.sh. Expect 184 passing checks plus a save reload check in a second Godot process.
+- [x] Run tests/run.sh. Expect 192 passing checks, a save reload check in a second Godot process and a separate five-wave playthrough.
 - [x] Verify cooldown, indicated landing position, touch drag and release, split shots, delayed sticking, sonic stun, bounce, stock consumption and nuclear civilian immunity.
 - [x] Verify exact chain score and combo tiers, civilian and pedestrian penalties, ordinary, heavy and boss escapes, defeat, restart, pause and Family First.
 - [x] Simulate 50 story waves. Check wave timing, all ten boss spawns, victory, achievement and area progression. This uses direct impact calls with civilians isolated. It checks the rules and schedule, not human difficulty.
 - [x] Check all five mode starts, purchase and reload an upgrade, reject malformed JSON and preserve high scores across a process restart.
+- [x] Verify assisted lead, assist toggle, stun, arc endpoints, boss warning priority and boss HUD cleanup.
+- [x] Run tests/opening.gd through the test runner. This plays the first five waves at a simulated 60 updates per second with touch input, cooldowns and civilians. It requires the boss warning, a close pair and a combo. It is separate from the 50-wave schedule test.
 - [x] Destroy 60 cars simultaneously and verify effect cleanup. This test measures simulation time only.
-- [x] Serve build/web and run python tests/browser.py. Check Chromium desktop and a landscape touch viewport. Capture menus, inspect the rendered canvas, select Fat Freddie, fire, pause and restart. Screenshots go to build/checks. Browser automation uses a fresh profile and checks console errors.
+- [x] Serve build/web and run python tests/browser.py. Check Chromium desktop and a landscape touch viewport. Capture menus, inspect the rendered canvas, drag Tin in the touch viewport, select Fat Freddie, fire, pause and restart. Screenshots go to build/checks. Browser automation uses a fresh profile and checks console errors.
 
 ## Release playtest still needed
 

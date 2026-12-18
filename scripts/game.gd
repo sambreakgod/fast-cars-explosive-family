@@ -1,5 +1,7 @@
 extends "res://scripts/freeway.gd"
 
+const DISTRICT = preload("res://art/district.png")
+const SCRAP = preload("res://art/scrap.png")
 const TITLE = preload("res://art/title.png")
 const LOGO = preload("res://art/logo.png")
 const CITY = preload("res://art/cities.png")
@@ -74,7 +76,7 @@ func title_screen():
 		button(["story","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,122+i*30,206,26)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("BETA  1.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("BETA  2.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 func menus():
 	match screen:
@@ -101,7 +103,7 @@ func menus():
 			for i in 7:
 				var tier = p.up[i]
 				button("up"+str(i),"%s  %d/5    %s"%[UP[i],tier,"MAX" if tier==5 else "$"+str(price(i))],114,73+30*i,412,27)
-			sprite(HERO,p.outfit,52,66,Vector2(67,230),1.6)
+			sprite(HERO,p.outfit*8+int(clock*3)%2,80,86,Vector2(60,230),1.3)
 			button("outfit","Suit   /   "+["Sunset","Nitro","Neon"][p.outfit],175,286,290,27)
 			label("New suits after waves 5 and 10",320,326,10,ICE,true)
 			button(garage_from,"Back",246,330,148,25)
@@ -196,7 +198,7 @@ func pointer(pos,index,pressed,is_touch):
 		else: pick(clampi(int((pos.x-8)/60),0,7))
 	elif is_touch and pos.y>237 and (abs(pos.x-tin)<38 or pos.y>278):
 		dragging = index
-		tin = clampf(pos.x,26,614)
+		tin = clampf(pos.x,40,600)
 	elif pos.y>=43:
 		held = index
 		aim = pos
@@ -231,7 +233,7 @@ func _input(event):
 	elif event is InputEventScreenTouch:
 		pointer(event.position,event.index,event.pressed,true)
 	elif event is InputEventScreenDrag:
-		if event.index==dragging: tin = clampf(event.position.x,26,614)
+		if event.index==dragging: tin = clampf(event.position.x,40,600)
 		if event.index==held: aim = event.position
 
 func walker(pos):
@@ -251,14 +253,23 @@ func vehicle(c):
 	if c.kind==WALK:
 		walker(c.pos)
 		return
-	var z = (.57+.00255*(c.y-80))*(1.64 if c.boss else 1.0)
+	var z = (.72+.00215*(c.y-80))*(1.64 if c.boss else 1.0)
 	var pos = c.pos
 	var bad = hostile(c)
 	var neon = PINK if bad else ICE
 	var w = 20*z
 	var y = pos.y+15*z
+	var pulse = .5+.5*sin(age*10+c.lane)
+	for k in 3:
+		var edge = (3-k)*3*z
+		box(pos.x-w-edge,y-1,w*2+edge*2,5+edge,Color(neon,.055+.06*pulse))
+	if c.boost>0:
+		for side in [-1,1]:
+			var tail = pos+Vector2(12*side,-12)*z
+			draw_line(tail,tail-Vector2(0,20+12*pulse),ICE,4)
+			draw_line(tail,tail-Vector2(0,17+10*pulse),WHITE,2)
 	box(pos.x-w,y-4,w*2,7,INK)
-	box(pos.x-w,y,w*2,4,Color(neon,.45))
+	box(pos.x-w,y,w*2,4,Color(neon,.38+.44*pulse))
 	box(pos.x-w*.8,y+2,w*1.6,1,neon)
 	if c.boost>0 or abs(c.goal-c.lane)>.2 or c.hp<c.maxhp:
 		for n in 8:
@@ -282,8 +293,6 @@ func vehicle(c):
 	else:
 		box(pos.x-15,pos.y-21*z-8,30,11,INK)
 		label("SAFE",pos.x,pos.y-21*z,9,ICE,true)
-	if c.boss:
-		label("%d HP"%ceili(c.hp),pos.x,pos.y-26*z,10,YELLOW,true)
 	if c.shield: draw_arc(pos,24*z,0,PI,16,ICE,3)
 	if c.stun>0: label("ZZZ",pos.x,pos.y,12,ICE,true)
 	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
@@ -293,19 +302,28 @@ func effects_draw():
 		var t = e.life
 		var pos = e.pos
 		if e.text!="":
-			label(e.text,pos.x,pos.y-14-26*t,11,YELLOW if e.text.begins_with("+") else PINK,true)
+			var offset = clampf(pos.x,55,585)
+			label(e.text,offset,maxf(78,pos.y-14-26*t),11,YELLOW if e.text.begins_with("+") else PINK,true)
 			continue
 		if e.baby in [5,7] and t<.55:
 			draw_arc(pos,6+e.size*t*2,0,TAU,40,Color(ICE,1-t),3)
-		if t<.54 and e.size:
-			sprite(BLAST,int(t*16),64,64,pos,e.size/32.0)
-			for i in 10:
-				var f = pos+Vector2(cos(i*4)*t*124,sin(i*4)*t*126+230*t*t)
-				if i%3==0:
-					draw_arc(f,3,0,TAU,8,INK,3)
-					draw_line(f,f+Vector2.from_angle(t*24)*3,GREY,2)
-				else:
-					draw_line(f,f+Vector2.from_angle(i*4+t*13)*(4+i%4),WHITE if i%2 else YELLOW,2)
+		if t<.62 and e.size:
+			var scale_fx = e.size/27.0
+			if t<.22:
+				draw_arc(pos,scale_fx*(6+t*130),0,TAU,24,Color(YELLOW,1-t/.22),3)
+			sprite(BLAST,mini(8,int(t*14.5)),64,64,pos,scale_fx)
+			if e.baby<0:
+				for i in 7:
+					var axis = Vector2.from_angle(i*2.4+pos.x)
+					var at = pos+axis*t*148+Vector2(0,370*t*t-95*t)
+					if at.y>284: continue
+					if i<3:
+						draw_set_transform(at,t*(9+6*i))
+						sprite(SCRAP,i,16,16,Vector2.ZERO,1.0 if e.size>60 else .72)
+						draw_set_transform(Vector2.ZERO)
+					else:
+						draw_line(at,at-axis*8,YELLOW,2)
+						draw_line(at,at-axis*3,WHITE,2)
 		if e.baby>=0 and t>.22:
 			var f = pos+Vector2(sin(t*6)*10,-54*sin(t*2.35))
 			if e.baby==8: walker(f)
@@ -343,11 +361,70 @@ func hud():
 	box(504,328,117,6,INK)
 	box(504,328,117*(frenzy/8 if frenzy>0 else power/100),6,ICE)
 	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
-	if banner_time>0:
-		var size = 15 if banner.length()<35 else 12
-		var width = FONT.get_string_size(banner,0,-1,size).x+26
-		box(320-width/2,40,width,25,Color("0c0824dd"))
-		label(banner,320,58+int(2*sin(clock*9)),size,YELLOW,true)
+	if boss_car!=null:
+		boss_hud()
+	elif boss_pending and age>=5.0:
+		ribbon("Warning  /  "+BOSS[area],320,54,16,PINK)
+	elif banner_time>0:
+		ribbon(banner,320,53,15 if banner.length()<35 else 12,YELLOW)
+	if combo_time>0:
+		var x = 121-150*pow(maxf(0,combo_time-1.22)/.23,2)
+		var size = 12+roundi(3*maxf(0,combo_time-1))
+		ribbon("%s x%d"%[combo_text,multiplier()],x,85,size,ICE)
+
+func ribbon(text,x,y,size,color):
+	var w = roundi(FONT.get_string_size(text,0,-1,size).x*.5)+14
+	for offset in [3,0]:
+		var center = Vector2(x,y+offset)
+		draw_colored_polygon([center+Vector2(-w+8,-12),center+Vector2(w,-12),
+			center+Vector2(w-8,12),center+Vector2(-w,12)],PINK if offset else INK)
+	label(text,x,y+size*.34,size,color,true)
+
+func boss_hud():
+	var c = boss_car
+	box(120,39,400,29,INK)
+	var title = BOSS[c.kind-10]
+	if c.time<1.5: title = "Boss / "+title
+	label(title,128,52,11 if title.length()>20 else 12,YELLOW)
+	var status = boss_warning if c.warn else "%d / %d HP"%[ceili(c.hp),c.maxhp]
+	label(status,436,52,11,PINK if c.warn else ICE,true)
+	box(128,56,384,8,Color("502043"))
+	box(128,56,384*c.hp/c.maxhp,8,PINK)
+	box(128,56,384*c.hp/c.maxhp,2,Color("ffb995"))
+	for i in range(1,12): box(128+i*32,56,2,8,INK)
+	if c.warn:
+		for x in [111,524]:
+			box(x,39,5,29,YELLOW if int(age*8)%2 else PINK)
+
+func draw_family():
+	var at = Vector2(tin,246)
+	var pose = int(age*3)%2
+	if walk_time>0: pose = [2,3,4,3][int(walk_time*12)%4]
+	if throw_time>0: pose = 5+clampi(int((.31-throw_time)*10),0,2)
+	if frenzy>0:
+		draw_arc(at,42,age*5,age*5+5,22,YELLOW,3)
+	var tint = Color.WHITE
+	# Keep approaching traffic and pedestrians visible through the foreground.
+	for c in cars:
+		if c.pos.y>195 and abs(c.pos.x-tin)<48:
+			tint.a = .42
+			break
+	sprite(HERO,p.outfit*8+pose,80,86,at,1.0,tint)
+	if throw_time<=0:
+		sprite(BABIES,ammo,16,16,at+Vector2(0,-39+sin(age*7)*2),1.0,tint)
+
+func draw_district():
+	var drift = round(sin(age*.35)*5)
+	for side in [0,1]:
+		var x = 1+drift if side==0 else 473-drift
+		draw_texture_rect_region(DISTRICT,Rect2(x,63,164,158),Rect2((area+side*5)*164,0,164,158))
+		for i in 4:
+			var train = fmod(age*58+i*28,210)-30
+			if train<0 or train>137: continue
+			var start = x+train if side==0 else x+137-train
+			box(start,122,26,10,INK)
+			box(start,122,26,1,PINK)
+			for j in 4: box(start+3+j*6,125,3,3,ICE)
 
 func freeway():
 	var shake = 2 if flash>0 else 0
@@ -355,6 +432,7 @@ func freeway():
 	draw_texture_rect_region(CITY,Rect2(0,0,640,180),Rect2(area*680+20+round(sin(age*.23)*17),0,640,180))
 	for i in 24:
 		box((i*91)%640,44+((i*43)%46),2,1,Color(ICE,.5+.49*sin(age*4+i)))
+	draw_district()
 	draw_texture(ROAD,Vector2.ZERO)
 	for side in [-1,1]:
 		for i in 3:
@@ -369,13 +447,15 @@ func freeway():
 			draw_line(at,at+Vector2(-2,6),Color(ICE,.35))
 	cars.sort_custom(func(a,b):return a.y<b.y)
 	for c in cars: vehicle(c)
-	var hero = Vector2(tin,260+round(1.6*sin(age*6)))
-	if frenzy>0: draw_arc(hero,33,age,age+5,18,YELLOW,2)
-	sprite(HERO,p.outfit,52,66,hero+Vector2(0,clampf(cooldown-.55,0,.3)*14),.91)
-	sprite(BABIES,ammo,16,16,hero+Vector2(1,-31+sin(age*7)*2),.9)
+	draw_family()
 	for s in shots:
 		var t = s.life/s.time
-		var location = s.end if s.stick!=null else s.from.lerp(s.end,t)-Vector2(0,sin(PI*t)*45)
+		var location = arc_position(s,t)
+		if s.stick==null:
+			for n in range(1,6):
+				var prior = arc_position(s,maxf(0,t-.055*n))
+				box(prior.x,prior.y,6-n,6-n,Color(ICE if s.id==4 else YELLOW,.85-.13*n))
+			draw_arc(s.end,9+5*(1-t),0,TAU,16,Color(YELLOW,.75),1)
 		if s.id==4: draw_line(s.from,location,ICE,2)
 		if s.id==3 and s.stick!=null: draw_arc(location,11+sin(t*30)*4,0,TAU,16,PINK,2)
 		var tilt = [0.25,0.65,0.12,0.5,0.7,0.3,6.28,0.04][s.id]
@@ -386,6 +466,8 @@ func freeway():
 	if flash>0: box(0,0,640,290,Color(WHITE,.12))
 	draw_set_transform(Vector2.ZERO)
 	var mark = target()
+	if touch and held>=0 and ammo!=7:
+		draw_arc(mark,radius(ammo),0,TAU,32,Color(ICE,.4),1)
 	if ammo==1:
 		for side in [-1,1]:
 			draw_arc(mark+Vector2(side*(22+.1*(mark.y-80)),0),8,0,TAU,12,YELLOW,1)

@@ -89,53 +89,127 @@ def car(i):
         rect(16,6,31,12,ink)
         rect(17,7,30,11,blue if i==15 else pink)
         rect(23,7,24,11,white)
+    # Splitter fins, sponsor-free hood liveries and rival-specific hardware.
+    if i in (0,1,3,4,9,10,11):
+        for left in [True, False]:
+            if i in (0,4,10):
+                poly([8,24,14,19,19,19,15,21,20,21,12,25,14,23],pink if i==0 else '#2365ff')
+                line([5,22,8,19,12,18],white)
+            if i in (3,9,11):
+                line([10,6,3,6,0,0],hi,2)
+                line([9,19,16,24,13,20,19,24],gold)
+            rect(3,29,5,33,ink)
+            line([3,32,7,35,14,35],c)
+            im.paste(im.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+    if i==8:
+        for x in range(10,39,4):
+            line([x,21,x-2,25],white,2)
+        line([5,32,24,35,43,32],blue,2)
+    if i in (2,7,12,13,14):
+        for x in (5,36):
+            rect(x,3,x+5,7,ink)
+            rect(x+1,4,x+4,5,'#deefff')
+            rect(x+1,6,x+3,16,'#706984')
+            line([x+3,7,x+3,15],white)
+        for x in (16,22,28):
+            oval((x,16,x+4,20),white)
+            oval((x+1,17,x+3,19),pink)
     if i==10: rect(22,19,25,25,'#0061ff')
     if i!=15:
         for x in range(18,31,4): poly([x,31,x+2,31,x+1,33],white)
 atlas(16,48,40,car,'cars')
-def hero(i):
-    steel='#8393bd'
-    skin='#ed894d'
-    light='#ffc080'
-    shadow='#a53736'
-    suit=[gold,blue,pink][i]
-    # boots, tank top, belt
-    for x in [12,29]:
-        poly([x,44,x+11,44,x+15,61,x+15,64,x-3,64],ink)
-        rect(x+1,47,x+9,56,'#424571')
-        rect(x+1,48,x+3,54,steel)
-        rect(x,61,x+9,61,'#69649a')
-    poly([6,34,15,29,38,29,45,36,38,51,14,51],ink)
-    poly([12,35,19,31,37,31,29,44,16,44],'#393251')
-    rect(15,47,37,48,shadow)
-    rect(22,46,27,49,suit)
-    for x,y,r,c in [(11,36,8,skin),(8,42,7,skin),(27,25,8,skin),(40,36,9,steel),(44,45,7,steel)]:
+def hero(frame):
+    # Eight poses per costume: breathing, stepping, release, follow-through.
+    outfit, pose = divmod(frame, 8)
+    suit=[gold,blue,pink][outfit]
+    steel='#96abd7'
+    skin='#f89552'
+    light='#ffce88'
+    shadow='#a93936'
+    steelshade='#424069'
+    bob=[0,-1,-2,0,-2,-3,-1,1][pose]
+    stride=[0,0,6,0,-6,0,0,0][pose]
+    def joint(x,y,r,cyber=False):
+        base,mid,hi=(steelshade,steel,white) if cyber else (shadow,skin,light)
         oval((x-r,y-r,x+r,y+r),ink)
-        oval((x-r+1,y-r+1,x+r-1,y+r-1),shadow if c==skin else '#3a395d')
-        oval((x-r+1,y-r+1,x+r-3,y+r-4),c)
-        line([x-r+3,y-r+4,x-1,y-r+2,x+1,y-r+2],light if c==skin else white,2)
-    for y in [39,43,47]: line([38,y,48,y-3],ink,2)
-    rect(39,32,44,35,ink)
-    rect(40,33,43,34,blue)
-    rect(19,24,34,27,ink)
-    line([20,25,25,26,29,25],pink)
-    line([22,29,26,29],white)
-    # Michelle's flowing hair, goggles, racing suit and boots
-    poly([18,5,13,0,6,2,4,10,0,13,6,13,1,18,12,16,10,22,21,15],ink)
-    poly([14,5,8,2,6,10,2,12,9,11,5,16,16,11],'#8c24d9')
-    line([7,8,9,4,13,4],pink)
-    oval((10,2,21,14),ink)
-    oval((12,4,20,12),light)
-    rect(12,6,21,8,ink)
-    rect(16,6,18,7,blue)
-    rect(17,10,19,10,pink)
-    poly([11,12,19,12,24,20,18,25,18,37,11,37,7,25],ink)
-    poly([12,13,17,13,22,20,16,24,16,32,12,32,9,24],suit)
-    line([13,14,11,22,14,24,14,30],white)
-    line([18,16,23,13,27,7],ink,5)
-    line([18,16,23,13,27,7],suit,3)
-    rect(26,5,29,9,light)
-atlas(3,52,66,hero,'heroes')
+        oval((x-r+1,y-r+1,x+r-1,y+r-1),base)
+        oval((x-r+2,y-r+1,x+r-2,y+r-4),mid)
+        line([x-r+3,y,x-r+4,y-r+4,x-1,y-r+2,x+2,y-r+2],hi,2)
+        line([x+2,y+r-1,x+r-1,y+2],blue if cyber else pink)
+    for side in [-1,1]:
+        x=37+side*10
+        toe=x+side*5+stride*side
+        y=84-max(0,side*stride)
+        line([x,59,toe,y-5],ink,15)
+        line([x,62,toe,y-7],'#39355e',11)
+        line([x+4,63,toe+4,y-7],'#65619b',2)
+        rect(toe-6,y-9,toe+6,y,ink)
+        rect(toe-6,y-9,toe+5,y-8,steelshade)
+        rect(toe-7,y-3,toe+8,y,ink)
+        rect(toe-5,y-4,toe+5,y-3,steelshade)
+        rect(toe-5,y-2,toe+7,y-2,steel)
+    # Tank, rib highlights, belt and buckle.
+    poly([12,47,25,39,51,38,63,48,52,65,22,65],ink)
+    poly([17,47,24,41,50,39,55,46,48,60,25,59],'#30284a')
+    poly([23,43,49,40,44,49,34,51,28,48],shadow)
+    poly([25,43,46,41,42,47,34,49],skin)
+    line([27,54,42,51,48,46],'#59456e',2)
+    rect(23,61,50,64,ink)
+    rect(24,61,49,62,shadow)
+    rect(33,60,41,64,suit)
+    rect(35,61,39,63,ink)
+    # Shoulder, forearm, gauntlet and chrome knuckles.
+    joint(17,46+bob,10)
+    joint(11,55+bob,9)
+    joint(15,60+bob,6)
+    for x in range(12,19,2): line([x,60+bob,x,63+bob],shadow)
+    elbow,hand=[((61,56),(57,65)),((61,55),(56,64)),((61,52),(63,60)),
+                ((62,56),(57,65)),((57,57),(49,61)),((65,37),(61,22)),
+                ((66,43),(70,34)),((63,51),(69,53))][pose]
+    line([(53,45),elbow,hand],ink,17)
+    line([(53,45),elbow,hand],steelshade,13)
+    joint(54,44+bob,11,True)
+    joint(*elbow,8,True)
+    joint(*hand,7,True)
+    for j in range(-4,5,3):
+        line([hand[0]+j,hand[1]-2,hand[0]+j-1,hand[1]+3],ink)
+    rect(49,42+bob,58,46+bob,ink)
+    rect(50,43+bob,56,44+bob,blue)
+    # Tin, mirrored visor and jaw.
+    y=33+bob
+    joint(38,y,10)
+    poly([31,y,46,y,44,y+10,37,y+12,32,y+9],ink)
+    poly([32,y,45,y,43,y+9,37,y+10,33,y+8],skin)
+    rect(30,y-1,47,y+3,ink)
+    for x in [32,40]:
+        line([x,y,x+5,y,x+2,y+2],pink)
+        rect(x+1,y,x+2,y,white)
+    line([37,y+6,43,y+5],ink,2)
+    line([38,y+6,42,y+5],white)
+    # Michelle, windblown hair, flight goggles, racing jacket and boots.
+    y=14+bob
+    tail=3 if pose in (1,2,5) else 0
+    poly([20,y-8,10,y-5,7,y+4,1,y+10-tail,9,y+10,3,y+17-tail,15,y+14,11,y+20,24,y+12],ink)
+    poly([18,y-7,11,y-4,9,y+5,4,y+9-tail,12,y+8,7,y+14-tail,17,y+11,15,y+16,21,y+9],'#831ab4')
+    line([6,y+9-tail,10,y+4,12,y-3,17,y-6],pink)
+    line([9,y+12-tail,15,y+8,16,y+5],'#d163ff')
+    poly([15,y+4,25,y+4,31,y+15,25,y+22,25,y+35,16,y+35,17,y+22,13,y+17],ink)
+    poly([17,y+5,24,y+6,29,y+15,23,y+21,23,y+30,18,y+30,19,y+21,15,y+16],suit)
+    line([19,y+7,16,y+15,21,y+21,20,y+29],white,2)
+    line([16,y+18,22,y+19,26,y+17],shade(suit,.55))
+    rect(17,y+31,26,y+34,ink)
+    rect(18,y+32,24,y+32,steel)
+    line([24,y+9,31,y+6,37,y-1],ink,6)
+    line([24,y+9,31,y+6,37,y-1],suit,4)
+    oval((35,y-5,40,y+1),light)
+    oval((12,y-8,27,y+7),ink)
+    oval((15,y-6,26,y+5),light)
+    line([13,y-2,18,y-7,25,y-7,27,y-4],'#a533db',3)
+    rect(15,y-2,27,y+1,ink)
+    rect(18,y-2,20,y,blue)
+    rect(24,y-2,25,y,blue)
+    line([21,y+3,24,y+3],pink)
+atlas(24,80,86,hero,'heroes')
 colors=['#2785ff',pink,gold,'#7bd012','#a060eb',blue,'#ff7720','#ed2345']
 def baby(i):
     c=colors[i]
@@ -283,3 +357,56 @@ for title,w,h,y,colors in [('FAST CARS',268,42,6,['#ffffff','#91ffff','#1784e7',
         rgb=tuple(int(u+(v-u)*(f-k)) for u,v in zip(ImageColor.getrgb(colors[k]),ImageColor.getrgb(colors[k+1])))
         im.paste(rgb,(10,y+j,10+w,y+j+1),mask.crop((0,j,w,j+1)))
 im.transform(im.size,Image.Transform.AFFINE,(1,.2,-16,0,1,0)).save('art/logo.png')
+
+def wreckage(i):
+    if i==0:
+        for r,c in [(7,ink),(6,'#34314f'),(5,ink),(4,'#c9d9ef'),(3,'#393756'),(1,white)]:
+            oval((8-r,8-r,8+r,8+r),c)
+        for a in range(5):
+            line([8,8,8+round(5*math.cos(1.257*a)),8+round(5*math.sin(1.257*a))],white)
+    elif i==1:
+        poly([0,6,13,2,15,10,4,13],ink)
+        poly([2,6,12,4,13,9,4,11],pink)
+        line([2,6,12,4],white)
+        line([6,10,10,5,8,9,12,6],gold)
+    else:
+        line([2,2,6,11,14,12],ink,6)
+        line([2,2,6,11,14,12],'#9eabca',4)
+        line([3,2,7,10,14,11],white)
+        rect(12,9,15,13,ink)
+        rect(13,10,14,13,'#645776')
+atlas(3,16,16,wreckage,'scrap')
+
+def district(index):
+    side, i = divmod(index,5)
+    accent=[pink,'#87aaff','#fc28b9',gold,'#15ffc9'][i]
+    # Rooftop water tanks, lit windows and elevated train guideway.
+    for x in range(0,164,22):
+        y=R(35,66)
+        rect(x,y,x+20,157,ink)
+        rect(x+1,y+1,x+3,150,'#30214b')
+        for v in range(y+5,150,7):
+            for u in range(x+6,x+20,5):
+                rect(u,v,u+2,v+2,random.choice(['#331b44','#59245e',shade(accent,.65)]))
+        if x%44==0:
+            rect(x+4,y-10,x+15,y-2,ink)
+            poly([x+2,y-10,x+9,y-15,x+17,y-10],ink)
+            line([x+4,y-9,x+4,y-4],'#6f579e')
+    rect(0,69,163,76,ink)
+    rect(0,69,163,70,'#60497d')
+    for x in range(0,164,10): line([x,76,x+7,70],'#343156',2)
+    for x in (8,69,134): rect(x,77,x+7,148,ink)
+    # Rooftop sign.
+    if side: accent = blue
+    offset=84 if side else 0
+    for x in (19+offset,58+offset):
+        rect(x,18,x+2,57,ink)
+        rect(x,18,x,55,'#604772')
+    rect(offset+5,9,offset+74,38,ink)
+    d.rectangle((offset+6,10,offset+73,36),outline=shade(accent,.6))
+    d.rectangle((offset+8,12,offset+71,34),outline=accent)
+    font=ImageFont.truetype('art/font.ttf',16)
+    word=['NITRO','DRIFT','TYRE','777','DATA','TURBO','M1','RUSH','SPIN','RAM'][index]
+    d.text((offset+40,24),word,accent,font=font,anchor='mm')
+    for x in range(12+offset,70+offset,8): rect(x,37,x+2,37,white)
+atlas(10,164,158,district,'district')
