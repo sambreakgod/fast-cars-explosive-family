@@ -1,5 +1,6 @@
 extends "res://scripts/freeway.gd"
 
+const SALUTE = preload("res://art/salute.png")
 const DISTRICT = preload("res://art/district.png")
 const SCRAP = preload("res://art/scrap.png")
 const TITLE = preload("res://art/title.png")
@@ -45,6 +46,9 @@ func button(id,msg,x,y,w=220,h=29):
 	draw_colored_polygon([Vector2(x+slant,y),Vector2(x+w,y),Vector2(x+w-slant,y+h),Vector2(x,y+h)],fill)
 	box(x+2,y+h-2,w-slant,2,PINK if active else Color("503782"))
 	if active:
+		if not p.lite:
+			var shine = fmod(clock*115,w-20)
+			box(x+8+shine,y+1,12,2,WHITE)
 		for i in 2:
 			draw_polyline([Vector2(x+12+6*i,y+h/2-4),Vector2(x+16+6*i,y+h/2),Vector2(x+12+6*i,y+h/2+4)],INK,2)
 		draw_string(FONT,Vector2(x+round((w-FONT.get_string_size(msg,0,-1,14).x)*.5),y+h/2+5),msg,0,-1,14,INK)
@@ -160,6 +164,11 @@ func results():
 	box(0,0,640,360,INK)
 	draw_texture_rect_region(CITY,Rect2(0,0,640,150),Rect2(area*680+20,0,640,150))
 	box(0,0,640,150,Color("13062496"))
+	if not p.lite:
+		for side in [-1,1]:
+			var t = fposmod(page_age+side*.21,1.2)
+			if t<.85:
+				sprite(SALUTE,int(t*9),64,64,Vector2(320+side*210,78),1.8)
 	for i in 48:
 		var x = fmod(147*i+clock*23,640)
 		var y = fmod(i*87+page_age*(35+i),298)
@@ -182,7 +191,7 @@ func results():
 	box(142,226,356,1,GREY)
 	label("Total   %08d"%score,142,250,13,YELLOW)
 	label("+%d coins"%coins_gained,386,250,12,ICE)
-	label("City %d    /    %s"%[hp,MODES[mode]],320,288,12,ICE,true)
+	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
 	if mode==DAILY:
 		button("retry","Retry",41,302,180,36)
 	elif screen=="win" or replay:

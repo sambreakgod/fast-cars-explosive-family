@@ -16,10 +16,14 @@ City and wave selection, persistent three-star ratings, replay, achievement noti
 
 Six animated comic sequences frame the campaign. The five routes have distinct landmarks, roads and weather. Four additional vehicle variants join traffic. Family First gets a portrait burst and lightning. Three difficulty settings, a daily stock-equipment wave, medals, a trail and a secret suit add replay goals. The Web build includes a scoped offline cache and install manifest.
 
+## Beta 5 · Arcade Overhaul
+
+The new scoring challenges reward precision, civilian safety and sustained streaks. Each boss has a final attack and a short finish. Animated delivery poses, character reactions, glass, bouncing wheels, fire, breakable roadside signs and fireworks add visual feedback. The mobile controls support independent dragging and aiming. The release retains the separate audio mixer and stereo soundtrack.
+
 ## Next playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
-2. Expand baby expressions and add a comic replay gallery for completed chapters.
+2. Evaluate the timing of boss finishes and add a comic replay gallery for completed chapters.
 3. Refine soundtrack transitions, add longer musical variations and audition the synthesized dialogue on phone speakers.
 4. Add native platform presets and validate signing, controller navigation, accessibility settings and store packaging before native releases.
 5. Profile large chains on target hardware and adjust particles or batching if the frame budget exceeds 16.7 ms. Exercise browser save migrations before making any save format changes.

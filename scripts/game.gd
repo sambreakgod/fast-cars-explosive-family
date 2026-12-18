@@ -21,7 +21,7 @@ func title_screen():
 		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("BETA  4.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("BETA  5.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
 
 func menus():
 	match screen:
@@ -195,12 +195,14 @@ func pointer(pos,index,pressed,is_touch):
 	elif pos.y>=306:
 		if pos.x>=495: activate()
 		else: pick(clampi(int((pos.x-8)/60),0,7))
-	elif intro>0 or collect(pos):
+	elif intro>0 or knockout>0 or collect(pos):
 		return
 	elif is_touch and pos.y>237 and (abs(pos.x-tin)<38 or pos.y>278):
+		if dragging!=-1: return
 		dragging = index
-		tin = clampf(pos.x,40,600)
-	elif pos.y>=43:
+		drag_offset = tin-pos.x if abs(pos.x-tin)<38 else 0
+		tin = clampf(pos.x+drag_offset,40,600)
+	elif pos.y>=43 and held==-1:
 		held = index
 		aim = pos
 		touch = is_touch
@@ -237,8 +239,10 @@ func _input(event):
 	elif event is InputEventScreenTouch:
 		pointer(event.position,event.index,event.pressed,true)
 	elif event is InputEventScreenDrag:
-		if event.index==dragging: tin = clampf(event.position.x,40,600)
-		if event.index==held: aim = event.position
+		if event.index==dragging: tin = clampf(event.position.x+drag_offset,40,600)
+		if event.index==held:
+			aim = event.position
+			touch = true
 
 func walker(pos):
 	var x = int(pos.x)
@@ -276,7 +280,7 @@ func vehicle(c):
 	box(pos.x-w,y,w*2,4,Color(neon,.38+.44*pulse))
 	box(pos.x-w*.8,y+2,w*1.6,1,neon)
 	if c.boost>0 or abs(c.goal-c.lane)>.2 or c.hp<c.maxhp:
-		for n in 8:
+		for n in (3 if p.lite else 8):
 			var v = fmod(age*3+n*.13,1)
 			var x = pos.x+(-1 if n%2 else 1)*(14+6*v)*z
 			box(x,pos.y-(10+v*21)*z,4+v*3,5,Color(YELLOW if c.boost>0 else GREY,1-v))
@@ -295,11 +299,18 @@ func vehicle(c):
 		if c.variant==0: box(pos.x-7,pos.y-12*z,14,3,ICE if int(age*10)%2 else PINK)
 		if c.variant==1 and fmod(c.time,3.2)>2.55: label("!",pos.x,pos.y-17,16,YELLOW,true)
 	else: sprite(CARS,c.kind if bad else CIV,48,40,pos,z,tint)
+	if bad and not p.lite:
+		var glint = fmod(age*1.2+c.lane*.25,2.5)
+		if glint<1:
+			var shine = pos+Vector2(-12+glint*22,-7)*z
+			draw_line(shine,shine+Vector2(4,-5)*z,Color(ICE,.7),2)
 	if c.hp<c.maxhp:
 		box(pos.x-w,pos.y-22*z,2*w,3,INK)
 		box(pos.x-w,pos.y-22*z,2*w*c.hp/c.maxhp,2,YELLOW)
 		draw_polyline([pos+Vector2(-5,-7),pos+Vector2(0,-3),pos+Vector2(-3,2)],INK,2)
-		if c.hp<=c.maxhp*.5: sprite(BLAST,int(age*14)%4,64,64,pos+Vector2(6,-7),.25)
+		if c.hp<=c.maxhp*.5:
+			sprite(FIRE,int(age*12)%4,24,32,pos+Vector2(6,-11)*z,.56*z)
+			draw_polyline([pos+Vector2(-5,-7),pos+Vector2(-10,-4),pos+Vector2(-14,-5)],ICE,1)
 	if bad:
 		for side in [-1,1]:
 			box(pos.x+side*12*z-2,pos.y+7*z,4,2,WHITE if sin(age*12)>.5 else PINK)
@@ -313,22 +324,27 @@ func vehicle(c):
 	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
 
 func effects_draw():
+	var budget = 8 if p.lite else 18
+	var labels_left = 5 if p.lite else 12
 	for e in effects:
 		var t = e.life
 		if t<0: continue
 		var pos = e.pos
 		if e.text!="":
+			if labels_left<=0: continue
+			labels_left-=1
 			var offset = clampf(pos.x,55,585)
 			label(e.text,offset,maxf(78,pos.y-14-26*t),11,YELLOW if e.text.begins_with("+") else PINK,true)
 			continue
 		if e.baby in [5,7] and t<.55:
 			draw_arc(pos,6+e.size*t*2,0,TAU,40,Color(ICE,1-t),3)
-		if t<.62 and e.size:
-			var scale_fx = e.size/27.0
+		if t<.62 and e.size and (budget>0 or e.baby>=0):
+			budget-=1
+			var scale_fx = e.size/(23.0 if e.baby<0 else 27.0)
 			if t<.22:
 				draw_arc(pos,scale_fx*(6+t*130),0,TAU,24,Color(YELLOW,1-t/.22),3)
 			sprite(BLAST,mini(8,int(t*14.5)),64,64,pos,scale_fx)
-			if e.baby<0 and not p.lite:
+			if e.baby<0 and not p.lite and budget>8:
 				for i in 7:
 					var axis = Vector2.from_angle(i*2.4+pos.x)
 					var at = pos+axis*t*148+Vector2(0,370*t*t-95*t)
@@ -372,7 +388,7 @@ func hud():
 		var x = 8+60*i
 		box(x,307,56,45,Color("30214e") if i!=ammo else Color("81406a"))
 		box(x,307,56,2,YELLOW if i==ammo else GREY)
-		sprite(BABIES,i,16,16,Vector2(x+27,326+int(sin(age*5+i)*2)),1.55,Color.WHITE if stock[i]!=0 else Color(.4,.4,.45))
+		sprite(ACTIONS,i+8*(int(age*7)%4 if i==ammo else 0),16,16,Vector2(x+27,326+int(sin(age*5+i)*2)),1.55,Color.WHITE if stock[i]!=0 else Color(.4,.4,.45))
 		label(str(i+1),x+3,320,9,WHITE)
 		label("INF" if stock[i]<0 else str(stock[i]),x+28,348,11,YELLOW if stock[i]!=0 else GREY,true)
 		if ammo==i and cooldown>0: box(x,350,56*cooldown/.8,2,PINK)
@@ -381,23 +397,21 @@ func hud():
 	box(504,328,117,6,INK)
 	box(504,328,117*(frenzy/8 if frenzy>0 else power/100),6,ICE)
 	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
+	if knockout>0:
+		boss_finish()
+		return
 	if boss_car!=null:
 		boss_hud()
 	elif intro>0: boss_intro()
 	elif banner_time>0:
 		ribbon(banner,320,53,15 if banner.length()<35 else 12,YELLOW)
+	if intro<=0 and boss_car==null and banner_time<=0:
+		box(8,43,125,17,INK)
+		label("Streak +25 coins" if streak_won else "Streak %d / %d"%[streak,streak_goal],70,55,10,YELLOW if streak_won else ICE,true)
 	if combo_time>0 and intro<=0:
 		var x = 121-150*pow(maxf(0,combo_time-1.22)/.23,2)
 		var size = 12+roundi(3*maxf(0,combo_time-1))
 		ribbon("%s x%d"%[combo_text,multiplier()],x,85,size,ICE)
-
-func ribbon(text,x,y,size,color):
-	var w = roundi(FONT.get_string_size(text,0,-1,size).x*.5)+14
-	for offset in [3,0]:
-		var center = Vector2(x,y+offset)
-		draw_colored_polygon([center+Vector2(-w+8,-12),center+Vector2(w,-12),
-			center+Vector2(w-8,12),center+Vector2(-w,12)],PINK if offset else INK)
-	label(text,x,y+size*.34,size,color,true)
 
 func boss_hud():
 	var c = boss_car
@@ -430,7 +444,7 @@ func draw_family():
 			break
 	sprite(HERO,p.outfit*8+pose,80,86,at,1.0,tint)
 	if throw_time<=0:
-		sprite(BABIES,ammo,16,16,at+Vector2(0,-39+sin(age*7)*2),1.0,tint)
+		sprite(ACTIONS,ammo+8*(int(age*6)%4),16,16,at+Vector2(0,-39+sin(age*7)*2),1.0,tint)
 
 func draw_district():
 	var drift = round(sin(age*.35)*5)
@@ -455,6 +469,7 @@ func freeway():
 	sprite(LANDMARKS,area,100,140,Vector2(124,113))
 	draw_texture_rect_region(ROAD,Rect2(0,0,640,290),Rect2(640*area,0,640,290))
 	weather()
+	roadside()
 	for side in [-1,1]:
 		for i in 3:
 			var y = 106+i*47
@@ -482,7 +497,7 @@ func freeway():
 		if s.id==3 and s.stick!=null: draw_arc(location,11+sin(t*30)*4,0,TAU,16,PINK,2)
 		var tilt = [0.25,0.65,0.12,0.5,0.7,0.3,6.28,0.04][s.id]
 		draw_set_transform(location,tilt*(t if s.id==6 else sin(t*TAU)))
-		sprite(BABIES,s.id,16,16,Vector2.ZERO,(1.7 if s.id==2 else 1.1)+sin(PI*t)*.45)
+		sprite(ACTIONS,s.id+8*(int(t*6)%4),16,16,Vector2.ZERO,(1.7 if s.id==2 else 1.1)+sin(PI*t)*.45)
 		draw_set_transform(Vector2.ZERO)
 	effects_draw()
 	overdrive()
@@ -493,7 +508,13 @@ func freeway():
 		var pos = item.pos+Vector2(0,2*sin(item.life*8))
 		draw_arc(pos,15,0,TAU,16,INK,3)
 		sprite(BADGES,index,24,24,pos,1.15)
+	reaction_card()
 	var mark = target()
+	if touch and held>=0 and p.assist:
+		draw_line(aim,mark,Color(ICE,.7),2)
+		draw_arc(mark,17,0,TAU,16,Color(INK,.8),3)
+	if cooldown>0:
+		draw_arc(mark,15,-PI/2,-PI/2+TAU*minf(1,cooldown/.8),24,ICE,2)
 	if civilian_risk(mark,ammo):
 		draw_arc(mark,18,0,TAU,20,PINK,2)
 		label("Civilian!",clampf(mark.x,50,590),mark.y-22,11,PINK,true)
@@ -517,9 +538,12 @@ func _draw():
 	elif screen not in ["menu","win","clear","garage","map","comic"]:
 		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	if screen!="drive": menus()
-	if not notices.is_empty() and screen in ["drive","clear","win"] and intro<=0:
+	if not notices.is_empty() and screen in ["drive","clear","win"] and intro<=0 and knockout<=0:
 		var y = 272 if screen=="drive" else 110
 		ribbon("Unlocked  /  "+notices[0],320,y,11,YELLOW)
+	if page_age<.16 and not p.lite and screen not in ["pause","drive","lost"]:
+		var edge = 640*page_age/.16
+		draw_colored_polygon([Vector2(edge-55,0),Vector2(edge+5,0),Vector2(edge-69,360),Vector2(edge-129,360)],Color(ICE,.24))
 	if p.crt:
 		for y in range(0,360,2): box(0,y,640,1,Color(0,0,0,.16))
 
@@ -533,6 +557,11 @@ func boss_intro():
 		var x = fposmod(i*107-clock*260,680)-40
 		box(x,113+i*4,12+i%5*6,1,Color("352253"))
 	var at = Vector2(153,169)
+	if not p.lite:
+		at.y+=round(4*sin(clock*21))
+		for side in [-1,1]:
+			sprite(FIRE,int(clock*13)%4,24,32,at+Vector2(62*side,-28),2.6)
+		draw_line(at+Vector2(-137,49),at+Vector2(128,49),ICE,3)
 	sprite(RIGS,area+5,72,48,at,3)
 	sprite(CARS,10+area,48,40,at,3)
 	label("BOSS   /   WAVE %02d"%wave,294,132,13,ICE)
@@ -549,6 +578,7 @@ func draw_wrecks():
 		var pos = wreck.pos
 		var scale_fx = (.72+.00215*(pos.y-80))*(1.64 if k>=10 else 1.0)
 		var side = wreck.sign
+		if not p.lite: debris(pos,t,side,scale_fx)
 		var hop = minf(t/.64,1)
 		var travel = side*36*hop
 		var at = pos+Vector2(travel,10*hop-190*hop*(1-hop))
@@ -563,4 +593,4 @@ func draw_wrecks():
 			draw_set_transform(at,PI)
 			sprite(sheet,k,48,40,Vector2.ZERO,scale_fx,Color(.32,.22,.3,fade))
 			draw_set_transform(Vector2.ZERO)
-			sprite(BLAST,1+int(t*15)%4,64,64,at-Vector2(0,12),scale_fx*.66,Color(1,1,1,fade))
+			sprite(FIRE,int(t*15)%4,24,32,at-Vector2(0,16),scale_fx*1.25,Color(1,1,1,fade))

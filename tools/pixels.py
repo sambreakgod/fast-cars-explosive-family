@@ -116,6 +116,14 @@ def car(i):
             oval((x+1,17,x+3,19),pink)
     if i==10: rect(22,19,25,25,'#0061ff')
     if i!=15:
+        # Splitters, rivets and vents catch the passing street lights.
+        for x in [7,33]:
+            line([x,27,x+5,26],ink,2)
+            line([x,28,x+4,27],'#aea6cc')
+            rect(x+2,33,x+3,33,white)
+        line([9,36,20,37,28,37,38,36],ink,2)
+        line([12,36,20,36],blue)
+        line([27,36,35,36],pink)
         for x in range(18,31,4): poly([x,31,x+2,31,x+1,33],white)
 atlas(16,48,40,car,'cars')
 def hero(frame):
@@ -186,6 +194,14 @@ def hero(frame):
         rect(x+1,y,x+2,y,white)
     line([37,y+6,43,y+5],ink,2)
     line([38,y+6,42,y+5],white)
+    line([31,y-4,34,y-7,39,y-8],light)
+    line([34,y+8,37,y+10,42,y+9],shadow)
+    if pose in (5,6):
+        oval((36,y+4,44,y+9),ink)
+        rect(38,y+5,42,y+5,white)
+        line([38,y+8,41,y+8],pink)
+    for j in range(3):
+        rect(50+j*3,46+bob,51+j*3,47+bob,blue if pose>=5 else white)
     # Michelle, windblown hair, flight goggles, racing jacket and boots.
     y=14+bob
     tail=3 if pose in (1,2,5) else 0
@@ -209,6 +225,11 @@ def hero(frame):
     rect(18,y-2,20,y,blue)
     rect(24,y-2,25,y,blue)
     line([21,y+3,24,y+3],pink)
+    line([14,y-4,17,y-6,22,y-6],'#fb90ff')
+    rect(18,y-2,19,y-2,white)
+    if pose in (5,6,7):
+        oval((20,y+2,24,y+5),ink)
+        rect(21,y+3,23,y+3,white)
     if outfit>=3:
         y=33+bob
         line([30,y-4,40,y-6,46,y-5],suit,3)
@@ -221,9 +242,9 @@ def hero(frame):
             line([30,y-2,44,y-2],ink,3)
             rect(35,y-2,44,y-1,suit)
 atlas(48,80,86,hero,'heroes')
-colors=['#2785ff',pink,gold,'#7bd012','#a060eb',blue,'#ff7720','#ed2345']
+baby_colors=['#2785ff',pink,gold,'#7bd012','#a060eb',blue,'#ff7720','#ed2345']
 def baby(i):
-    c=colors[i]
+    c=baby_colors[i]
     poly([6,7,0,11,2,5,9,5],pink)
     oval((4,7,12,14),ink)
     rect(6,9,10,13,c)
@@ -712,3 +733,108 @@ def portrait(i):
         rect(61,56,65,59,white)
         poly([64,75,68,84,80,84,71,91,74,101,64,94,54,101,57,91,48,84,60,84],gold)
 atlas(4,128,104,portrait,'cast')
+
+# Animated shoulder signs, broken beacon, and splintered safety glass.
+def marquee(i):
+    if i==6:
+        poly([6,15,13,11,20,16,31,8,28,16,34,17,32,22,6,22],ink)
+        line([8,15,13,14,15,18,24,17,30,11],white)
+        line([9,20,31,19],'#7d678f',2)
+        return
+    c=[gold,blue,pink][i//2]
+    poly([0,4,5,0,37,0,39,3,36,20,32,23,1,23],ink)
+    line([2,5,6,2,36,2,34,19,31,21,3,21,2,5],'#7774a3',2)
+    rect(4,5,33,18,'#351b42')
+    for j in range(3):
+        x=6+9*j
+        line([x,6,x+6,11,x,17],c if (i+j)%2 else shade(c,.46),3)
+        line([x+1,6,x+5,10],white if (i+j)%2 else c)
+    for x in (4,32):
+        rect(x,3,x+2,3,white)
+        rect(x,20,x+1,20,c)
+atlas(7,40,24,marquee,'marquee')
+
+def fragments(i):
+    for j in range(4):
+        x,y = 2+(j*7+i)%10, 2+(j*5+i*3)%10
+        poly([x-2,y-2,x+4,y,x,y+4],['#3895c6',blue,white,'#76bcff'][j])
+        line([x-2,y-2,x+3,y],white)
+atlas(4,16,16,fragments,'glass')
+
+def flame(i):
+    for k,c in enumerate([ink,'#ad2049','#fb391d','#ff9a17',gold,white]):
+        x=12+int(math.sin(i*1.57+k*.3)*3)
+        y=3+k*4
+        r=10-k
+        poly([12-r,27,12-r,12+k*2,8,17+k,x,y,15,16+k,21,9+k*3,12+r,25,16,30,7,30],c)
+    for j in range(3):
+        x,y=(i*7+3+j*4)%22,(i*7+j*5)%11
+        line([x,y,x+1,y+2],gold)
+atlas(4,24,32,flame,'fire')
+
+# Four hand-drawn gesture frames for each delivery.
+def action(i):
+    frame,k=divmod(i,8)
+    baby(k)
+    if frame==0: return
+    if k==0:
+        line([11,10,14,9-frame],ink,4)
+        oval((12,6-frame,15,9-frame),'#ffce8e')
+        rect(8,7,11,8,white)
+    elif k==1:
+        rect(1,5,4,5,white if frame==2 else ink)
+        rect(8,7,11,8,pink)
+        if frame==2: line([3,9,1,12],gold,2)
+    elif k==2:
+        rect(4,5,13,5,white if frame==2 else blue)
+        line([7,7,9,8,11,7],ink)
+        rect(5,10,12,11,gold)
+        rect(6,11,10+frame,12,white)
+    elif k==3:
+        for x in (1,13):
+            oval((x-1,7-frame,x+2,10-frame),'#afff42')
+            rect(x,8-frame,x+1,8-frame,white)
+    elif k==4:
+        for y in [2,6,9]: line([frame-1,y,5,y],white)
+        rect(6,4,12,4,blue)
+        line([1,13,7,11],pink,2)
+    elif k==5:
+        oval((8-frame//2,6,10+frame,9+frame),ink)
+        rect(9,8+frame,10,8+frame,pink)
+        line([5,6,4,8+frame],blue,2)
+    elif k==6:
+        line([5,4,8,5,6,6],white)
+        line([13,4,10,5,12,6],white)
+        oval((7,7,10+frame,9),white)
+    else:
+        rect(4,4,13,6,'#17442e')
+        rect(4+frame*2,4,6+frame*2,6,'#adff24')
+        rect(7,10,9,12,white if frame%2 else blue)
+atlas(32,16,16,action,'actions')
+
+def fireworks(i):
+    for j in range(20):
+        a=j*math.pi/10
+        r=4+i*(2.7+j%2*.81)
+        for k in range(4):
+            x=32+round((r-k)*math.cos(a))
+            y=29+round((r-k)*math.sin(a)+i*i*.14)
+            rect(x,y,x+int(k==0),y+int(k==0),[white,gold,pink,'#aa286a'][k])
+atlas(8,64,64,fireworks,'salute')
+
+def reaction_face(i):
+    portrait(1 if i==0 else 3)
+    if i==0:
+        poly([44,55,50,50,60,51,63,58,55,62,48,61],ink)
+        line([48,54,53,52,59,53],white,2)
+        line([50,59,55,58,58,58],pink,2)
+        line([38,31,51,36,68,29],ink,4)
+        line([37,33,50,38,69,31],pink,2)
+        line([90,9,93,19,102,16],gold,4)
+        line([96,28,97,21,105,20],gold,3)
+    else:
+        for x in [47,79]:
+            poly([x,26,x+3,33,x+11,35,x+4,38,x+6,45,x,40,
+                  x-7,45,x-4,38,x-10,35,x-3,33],gold)
+        rect(55,56,71,58,white)
+atlas(2,128,104,reaction_face,'reactions')

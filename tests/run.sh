@@ -30,3 +30,7 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 20 godot --headless --script tests/audio.gd 2>&1 | tee "$XDG_DATA_HOME/audio.log"
 grep -q 'PASS audio mixer' "$XDG_DATA_HOME/audio.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/audio.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/beta5.gd 2>&1 | tee "$XDG_DATA_HOME/beta5.log"
+grep -q 'BETA 5: .* 0 failures' "$XDG_DATA_HOME/beta5.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/beta5.log" || exit 1

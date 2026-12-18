@@ -110,3 +110,79 @@ func overdrive():
 		var x = 320+(i*2-1)*(258+shift)
 		box(x-63,93,126,83,PINK if i else YELLOW)
 		sprite(CAST,i,128,104,Vector2(x,130),.88)
+
+const SIGNS = preload("res://art/marquee.png")
+const FIRE = preload("res://art/fire.png")
+const GLASS = preload("res://art/glass.png")
+const ACTIONS = preload("res://art/actions.png")
+const REACTIONS = preload("res://art/reactions.png")
+const FINISH = ["Chrome plated!","Circuit fried!","Rock bottom!","Toast!","System offline!"]
+
+func roadside():
+	for i in signs.size():
+		var signpost = signs[i]
+		var at = signpost.pos
+		var z = .75+.15*(i%3)
+		box(at.x-3,at.y,6,26,INK)
+		box(at.x-2,at.y,2,24,GREY)
+		var frame = 6 if signpost.broken else (i%3)*2+int(age*5)%2
+		draw_set_transform(at,0,Vector2(-1 if i>=3 else 1,1))
+		sprite(SIGNS,frame,40,24,Vector2.ZERO,z)
+		draw_set_transform(Vector2.ZERO)
+		if signpost.broken and not p.lite:
+			var t = fmod(age*2+i*.21,1)
+			box(at.x+sin(i+age*3)*4,at.y-t*19,4,5,Color(GREY,.52*(1-t)))
+
+func debris(pos,t,side,z):
+	# Separate arcs for the chrome wheel and the smaller glass fragments.
+	var u = minf(1,t/.67)
+	var bounce = abs(sin((t-.67)*9))*maxf(0,1.15-t)*34 if t>.67 else 0
+	var center = pos+Vector2(side*89*t,12*u-236*u*(1-u)-bounce)
+	draw_set_transform(center,side*t*14)
+	sprite(SCRAP,0,16,16,Vector2.ZERO,z,Color(1,1,1,clampf((1.23-t)*4,0,1)))
+	draw_set_transform(Vector2.ZERO)
+	if t>.48: return
+	for i in 4:
+		var offset = Vector2((i-1.5)*95*t,335*t*t-(124+27*(i%3))*t)
+		sprite(GLASS,i,16,16,pos+offset,z*.8,Color(1,1,1,1-t/.48))
+
+func boss_finish():
+	if p.lite:
+		ribbon(FINISH[fallen],320,90,18,YELLOW)
+		return
+	var t = 1-knockout/.95
+	box(0,38,640,251,Color("140621dd"))
+	var at = Vector2(320,161)
+	for i in 34:
+		var axis = Vector2.from_angle(i*TAU/34)
+		var start = at+axis*(52+fmod(i*19+t*100,68))
+		draw_line(start,(start+axis*72).clamp(Vector2(0,40),Vector2(640,287)),Color(PINK if i%3 else YELLOW,.48),2)
+	for side in [-1,1]:
+		sprite(BLAST,clampi(int(t*10)-1,0,8),64,64,at+Vector2(48*side,0),2.4)
+		debris(at,t*.85,side,1.55)
+	draw_set_transform(at+Vector2(0,-26*sin(t*PI)),t*t*PI)
+	sprite(CARS,10+fallen,48,40,Vector2.ZERO,2.7-t,Color(1,1-t*.8,1-t*.8))
+	draw_set_transform(Vector2.ZERO)
+	if t>.24: sprite(BLAST,mini(8,int((t-.24)*12)),64,64,at,2.6)
+	box(0,38,640,38,INK)
+	box(0,244,640,45,INK)
+	label(BOSS[fallen]+"   /   +3000",320,64,15,ICE,true)
+	ribbon(FINISH[fallen],320,263,20,YELLOW)
+
+func reaction_card():
+	if reaction==0 or p.lite: return
+	var positive = reaction>0
+	var x = 52 if tin>320 else 588
+	var y = 179+pow(1-minf(1,abs(reaction)*4),2)*38
+	box(x-41,y-37,82,74,YELLOW if positive else PINK)
+	box(x-39,y-35,78,70,INK)
+	sprite(REACTIONS,int(positive),128,104,Vector2(x,y-3),.58)
+	ribbon("Yeah!" if positive else "Oi!",x,y+32,11,WHITE)
+
+func ribbon(text,x,y,size,color):
+	var w = roundi(FONT.get_string_size(text,0,-1,size).x*.5)+14
+	for offset in [3,0]:
+		var center = Vector2(x,y+offset)
+		draw_colored_polygon([center+Vector2(-w+8,-12),center+Vector2(w,-12),
+			center+Vector2(w-8,12),center+Vector2(-w,12)],PINK if offset else INK)
+	label(text,x,y+size*.34,size,color,true)
