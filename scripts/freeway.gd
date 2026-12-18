@@ -1,7 +1,38 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice"]
+const RUSH = 6
+const WEEKLY = 7
+const TRAIN = 8
+const TASKS = ["Wreck 30 rivals","Land 20 bullseyes","Collect 8 cars","Beat all 5 bosses"]
+const GOALS = [30,20,8,5]
+const WEEK_TASKS = ["Protect all civilians","Stop every escape","Land 8 bullseyes"]
+var lesson = 0
+var victory = false
+var practice_message = ""
+var drag_origin = 0.0
+var drag_start = 0.0
+var impact_at = Vector2.ZERO
+var hit_timer = 0.0
+var rush_reply = 0.0
+var rush_break = false
+
+func task_count(index):
+	if index==0: return p.kills
+	if index==1: return p.perfect
+	var count = 0
+	for k in range(10 if index==3 else 0,15):
+		if p.cars & (1<<k): count+=1
+	return count
+
+func claim_task(index):
+	if (p.tasks & (1<<index)) or task_count(index)<GOALS[index]: return
+	p.tasks |= 1<<index
+	profile.earn(75)
+	notify_unlock("Mission +75 coins")
+	profile.save()
+
 const DIFFICULTIES = ["Cruise","Arcade","Overdrive"]
 const MEDALS = ["No medal","Bronze","Silver","Gold"]
 const DAILY = 5
@@ -125,7 +156,7 @@ func refresh_daily():
 	profile.rollover(int(Time.get_unix_time_from_system()/86400))
 
 func level(i):
-	if mode==DAILY: return 0
+	if mode in [DAILY,WEEKLY,TRAIN]: return 0
 	var n = p.up[i]
 	return n * (1.0 - .08*(n-1))
 
@@ -145,6 +176,11 @@ func start(index,selected=0):
 		refresh_daily()
 		roster.seed = hash("Family"+str(p.daily_day))
 		wave = 4+10*(p.daily_day%5)
+	if mode==RUSH: wave = 5
+	if mode==WEEKLY:
+		profile.weekly_reset(int(Time.get_unix_time_from_system()/86400))
+		wave = 6+10*(p.week%5)
+		roster.seed = hash("Week"+str(p.week))
 	hp = max_hp()
 	score = 0
 	power = 0
@@ -157,6 +193,10 @@ func begin_wave():
 	area = ((wave-1)/10)%5
 	cars.clear()
 	knockout = 0.0
+	victory = false
+	rush_reply = 0
+	rush_break = false
+	hit_timer = 0
 	reaction = 0.0
 	precision_hits = 0
 	near_misses = 0
@@ -202,8 +242,13 @@ func begin_wave():
 		scheduled = int(scheduled*.55)
 	if mode==DAILY:
 		scheduled = 30+area*2
+	elif mode==WEEKLY:
+		scheduled = 32+area*2
+	elif mode==RUSH:
+		scheduled = 0
 	else:
 		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
+	if mode==0 and wave<=3: scheduled-=4-wave
 	remaining = scheduled
 	next_spawn = .4
 	next_civ = 3
@@ -212,8 +257,61 @@ func begin_wave():
 	for i in range(1,8):
 		var reward = [0,3,2,2,3,2,2,int(wave%5==0)][i]
 		stock[i] = mini(stock[i]+reward,capacity(i))
-	announce("%s  /  Wave %02d" % [AREAS[area],wave])
+	if mode==TRAIN:
+		stock = [-1,0,9,0,0,0,0,0]
+		remaining = 0
+		next_civ = INF
+		next_walk = INF
+		lesson = 0
+		lesson_setup()
+		return
+	if mode==RUSH:
+		next_civ = INF
+		next_walk = INF
+		age = 4.9
+		announce("Boss Rush")
+	elif mode==WEEKLY: announce(WEEK_TASKS[p.week%3])
+	else: announce("%s  /  Wave %02d" % [AREAS[area],wave])
 	say(2,(wave-1)%4)
+
+func lesson_setup():
+	cars.clear()
+	shots.clear()
+	held = -1
+	cooldown = 0
+	banner_time = 0
+	quote_time = 0
+	ammo = 0
+	stock[2] = 9
+	if lesson==0:
+		spawn(0,2,155)
+		spawn(CIV,5,159)
+	elif lesson==1:
+		spawn(2,2,166)
+		spawn(2,3,166)
+		spawn(CIV,0,148)
+	else:
+		power = 100
+	for c in cars: c.speed = 0
+	practice_message = ["Aim at the red arrow. Spare SAFE.","Pick 3 and hit both trucks","Activate Family First!"][lesson]
+
+func practice_impact(pos,id):
+	var hit = 0
+	for c in cars:
+		if c.pos.distance_to(pos)>radius(id): continue
+		if c.kind==CIV:
+			stock[2] = 9
+			practice_message = "Cyan is safe! Try again"
+			return
+		hit+=1
+	if (lesson==0 and hit>0 and id==0) or (lesson==1 and hit==2 and id==2):
+		lesson+=1
+		lesson_setup()
+		sound.fx(9)
+	elif lesson==0: practice_message = "Pick 1 and hit the marked rival"
+	else:
+		stock[2] = 9
+		practice_message = "Pick 3. Aim between trucks"
 
 func capacity(i):
 	return (1 if i==7 else 5)+roundi(level(4))
@@ -230,11 +328,17 @@ func multiplier():
 	return 10 if combo>=20 else 5 if combo>=10 else 3 if combo>=6 else 2 if combo>=3 else 1
 
 func best_score():
+	if mode==TRAIN: return 0
+	if mode==WEEKLY: return p.weekly_best
+	if mode==RUSH: return p.rush_best
 	return p.daily_best if mode==DAILY else p.scores[mode]
 
 func points(n):
 	score += n
-	if mode==DAILY: p.daily_best = maxi(score,p.daily_best)
+	if mode==TRAIN: return
+	if mode==RUSH: p.rush_best = maxi(p.rush_best,score)
+	elif mode==WEEKLY: p.weekly_best = maxi(p.weekly_best,score)
+	elif mode==DAILY: p.daily_best = maxi(score,p.daily_best)
 	else: p.scores[mode] = maxi(score,p.scores[mode])
 	dirty = true
 
@@ -245,6 +349,7 @@ func activate():
 		cooldown = 0
 		announce("Family First!")
 		say(0,3)
+		if mode==TRAIN: change("trained")
 
 func pick(i):
 	if stock[i]!=0:
@@ -268,7 +373,7 @@ func arc_position(shot,t):
 func target():
 	var pos = aim
 	if touch and p.assist:
-		var best = 30.0
+		var best = 39.0 if p.large else 30.0
 		for c in cars:
 			if hostile(c) and aim.distance_to(c.pos)<best:
 				best = aim.distance_to(c.pos)
@@ -300,7 +405,7 @@ func civilian_risk(dest,id):
 	return false
 
 func fire():
-	if knockout>0 or intro>0 or ending or cooldown>0 or stock[ammo]==0:
+	if (mode==TRAIN and lesson==2) or knockout>0 or intro>0 or ending or cooldown>0 or stock[ammo]==0:
 		return
 	throw_time = .31
 	var origin = release_point()
@@ -350,12 +455,18 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 		boss_car = c
 		announce("Boss  /  "+BOSS[kind-10])
 		say(2,1)
+		if mode==RUSH:
+			c.action = 2.6
+			quote = BOSS[area]+" > "+["Catch me!","Meet my crew.","Steel beats nappies.","Family convoy!","I own this road."][area]
+			quote_time = 2.3
+			rush_reply = 2.3
+			sound.radio.stop()
 	elif kind==7:
 		c.speed*=1.55
 	elif kind==2:
 		c.speed*=.75
 	if variant==2: c.speed*=.82
-	if mode!=DAILY: c.speed*=[.87,1.0,1.09][p.difficulty]
+	if mode not in [DAILY,WEEKLY]: c.speed*=[.87,1.0,1.09][p.difficulty]
 	cars.append(c)
 	if kind<WALK:
 		sound.fx(10,randf_range(.85,1.3))
@@ -371,7 +482,7 @@ func traffic(dt):
 			kind = 0 if order<3 else 1
 		var variant = -1
 		var lane_id = -1
-		if mode==DAILY:
+		if mode in [DAILY,WEEKLY]:
 			kind = roster.randi_range(0,5+area)
 			lane_id = roster.randi_range(0,5)
 		if wave>=3 and order%7==4:
@@ -380,10 +491,10 @@ func traffic(dt):
 			variant = (offset+order/7)%unlocked
 			kind = [0,2,2,0][variant]
 		var lead = spawn(kind,lane_id,84.0,variant)
-		if mode==DAILY: lead.speed = 24+area*3
+		if mode in [DAILY,WEEKLY]: lead.speed = 24+area*3
 		remaining-=1
 		# A side-by-side pair creates a deliberate two-car shot. Keep the last spawn on schedule.
-		if mode!=DAILY and remaining>=2 and order%(6 if wave<4 else 5)==1:
+		if mode not in [DAILY,WEEKLY] and remaining>=2 and order%(6 if wave<4 else 5)==1:
 			var side = 1 if lead.lane<3 else -1
 			var lane = int(lead.lane)+side
 			if not cars.any(func(c):return c.lane==lane and c.y<115):
@@ -394,8 +505,8 @@ func traffic(dt):
 		boss_pending = false
 		spawn(10+area,2)
 	if not ending and age>=next_civ:
-		spawn(CIV, int(next_civ*7+p.daily_day)%6 if mode==DAILY else -1)
-		next_civ+=5.5 if mode==DAILY else randf_range(4,7)*(.4 if mode==2 else 1.3 if wave<=2 else 1.0)
+		spawn(CIV, int(next_civ*7+(p.week if mode==WEEKLY else p.daily_day))%6 if mode in [DAILY,WEEKLY] else -1)
+		next_civ+=5.5 if mode in [DAILY,WEEKLY] else randf_range(4,7)*(.4 if mode==2 else 1.3 if wave<=2 else 1.0)
 	if not ending and age>=next_walk:
 		spawn(WALK,0,[227,282].pick_random())
 		next_walk+=18
@@ -521,7 +632,7 @@ func add_drop(pos,kind):
 
 func collect(pos):
 	for i in range(drops.size()-1,-1,-1):
-		if drops[i].pos.distance_to(pos)<=22:
+		if drops[i].pos.distance_to(pos)<=(29 if p.large else 22):
 			claim_drop(i)
 			return true
 	return false
@@ -599,6 +710,11 @@ func projectiles(dt):
 				s.time = .65
 				s.life = 0
 				continue
+		if mode==TRAIN:
+			burst(s.end,radius(s.id),s.id)
+			shots.erase(s)
+			practice_impact(s.end,s.id)
+			return
 		impact(s.end,s.id,s.jumps==0)
 		if hp<=0: return
 		var next = nearest(s.end,155) if s.jumps>0 else null
@@ -639,6 +755,7 @@ func impact(pos,id,rescue=true):
 				pop(signpost.pos,"+50")
 	if unsafe or not direct: return
 	precision_hits+=1
+	p.perfect+=1
 	points(50)
 	if close_call and p.kills>prior:
 		near_misses+=1
@@ -678,7 +795,23 @@ func explode(pos,id,rescue=true):
 				pop(c.pos,"BLOCK")
 				continue
 			if id==7 and c.boss: continue
-			c.hp-=100 if id==7 else damage
+			var dealt = 100 if id==7 else damage
+			if c.boss and mode==RUSH and chain==0 and c.warn and dist<16:
+				dealt+=2
+				pop(c.pos-Vector2(0,20),"Counter!")
+				if c.hp<=dealt: rush_break = true
+				# A counter at the end of the telegraph also cancels the attack.
+				elif c.action<.48:
+					c.warn = 0
+					c.action = 3.2
+					c.turns+=1
+					boss_warning = ""
+					c.stun = .6
+					announce("Attack cancelled!")
+			c.hp-=dealt
+			if chain==0:
+				impact_at = c.pos
+				hit_timer = .16
 			c.hit = .13
 			if c.hp>0: continue
 			cars.erase(c)
@@ -692,6 +825,11 @@ func explode(pos,id,rescue=true):
 				reaction = .8
 				pop(Vector2(320,110),"Streak! +25 coins")
 			p.kills+=1
+			if c.variant<0 and not (p.cars & (1<<c.kind)):
+				p.cars |= 1<<c.kind
+				if c.boss:
+					notify_unlock("Boss artwork")
+					if profile.suit_count()==7: notify_unlock("Viper suit")
 			if p.kills==1: profile.award(0)
 			if p.kills==100: profile.award(1)
 			if c.boss:
@@ -734,6 +872,7 @@ func explode(pos,id,rescue=true):
 		if quote_time<=0: say(2,4)
 
 func finish_wave():
+	if mode==TRAIN: return
 	if boss_lost:
 		change("lost")
 		return
@@ -742,6 +881,15 @@ func finish_wave():
 	points(int(not hurt)*500+int(not escaped)*500)
 	bonus = 30+int(not hurt)*15+int(not escaped)*15
 	profile.earn(bonus)
+	if mode==WEEKLY:
+		victory = [not hurt,not escaped,precision_hits>=8][p.week%3]
+		if victory and not p.weekly_won:
+			p.weekly_won = true
+			profile.earn(150)
+			notify_unlock("Weekly +150 coins")
+	if mode==RUSH and wave==45:
+		victory = true
+		profile.earn(100)
 	coins_gained = p.coins-wave_coins
 	hp = mini(max_hp(),hp+10)
 	if mode==DAILY:
@@ -752,12 +900,15 @@ func finish_wave():
 	if mode==0:
 		var before = profile.suit_count()
 		p.stars[wave-1] = maxi(rating,p.stars[wave-1])
-		if before==5 and profile.suit_count()==6: notify_unlock("Ghost suit")
+		if before==5 and profile.suit_count()>=6:
+			notify_unlock("Ghost suit")
+			if profile.suit_count()==7: notify_unlock("Viper suit")
 		if replay:
 			sound.fx(9)
 			change("clear")
 			return
 		p.best = maxi(p.best,wave+1)
+		if wave==40 and profile.suit_count()>=6: notify_unlock("Ghost suit")
 		if wave in profile.GATES: notify_unlock(profile.SUITS[profile.GATES.find(wave)]+" suit")
 		if wave%10==0:
 			if p.clean: profile.award(5)
@@ -774,7 +925,7 @@ func finish_wave():
 func _process(dt):
 	clock+=dt
 	page_age+=dt
-	if not notices.is_empty() and screen in ["drive","clear","win"] and knockout<=0 and intro<=0:
+	if not notices.is_empty() and screen in ["drive","clear","win","missions"] and knockout<=0 and intro<=0:
 		notice_time-=dt
 		if notice_time<=0:
 			notices.pop_front()
@@ -799,6 +950,12 @@ func _process(dt):
 		sound.fx(10,.72)
 		return
 	age+=dt
+	hit_timer-=dt
+	if rush_reply>0:
+		rush_reply-=dt
+		if rush_reply<=0 and boss_car!=null:
+			quote = "Tin > "+["Check your mirror.","We brought twins.","Rock meets rattle.","Buckle up, cousin.","Reboot incoming."][area]
+			quote_time = 2.3
 	throw_time-=dt
 	combo_time-=dt
 	impact_sound-=dt
@@ -824,7 +981,7 @@ func _process(dt):
 	for i in range(effects.size()-1,-1,-1):
 		effects[i].life+=dt
 		if effects[i].life>1.32: effects.remove_at(i)
-	if screen=="drive" and not boss_pending and remaining==0 and not cars.any(func(c): return c.kind<CIV):
+	if mode!=TRAIN and screen=="drive" and not boss_pending and remaining==0 and not cars.any(func(c): return c.kind<CIV):
 		ending = true
 		if shots.is_empty():
 			clear_delay+=dt

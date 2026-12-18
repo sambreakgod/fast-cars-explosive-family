@@ -18,11 +18,12 @@ def poly(p,c): d.polygon(p,c)
 def oval(p,c): d.ellipse(p,c)
 def shade(c,k): return tuple(min(255,int(v*k)) for v in ImageColor.getrgb(c))
 def atlas(n,w,h,fn,name):
-    sheet=Image.new("RGBA",(w*n,h))
+    columns=n if n*w<=4096 else n//2
+    sheet=Image.new("RGBA",(w*columns,h*math.ceil(n/columns)))
     for i in range(n):
         begin(w,h)
         fn(i)
-        sheet.paste(im,(i*w,0))
+        sheet.paste(im,((i%columns)*w,(i//columns)*h))
     sheet.save("art/"+name+".png")
 def car(i):
     c='#'+('0bebde ef32af e95b15 a144ff c1ef23 688199 ffad12 e92442 b4d9ff 2769ff 92cfff 47286f 89899f 403953 d0357a e8fafc'.split()[i])
@@ -116,6 +117,19 @@ def car(i):
             oval((x+1,17,x+3,19),pink)
     if i==10: rect(22,19,25,25,'#0061ff')
     if i!=15:
+        for side in [-1,1]:
+            x=23+side*19
+            if i in (3,4,9,10,11):
+                line([x,14,x+side*4,0,x-side*5,6],ink,3)
+                line([x,12,x+side*3,2],hi,2)
+            if i in (2,6,12,14):
+                rect(x-3,20,x+3,34,ink)
+                for y in range(20,34,3): line([x-2,y,x+2,y+1],'#73679c',2)
+            if i in (0,1,3,5,8):
+                line([x,22,x-side*8,24,x-side*3,20,x-side*11,22],[pink,blue,gold][i%3])
+        if i==1: line([10,3,22,0,38,3],white,2)
+        if i==4: line([23,5,19,10,25,9,20,16],gold,2)
+    if i!=15:
         # Splitters, rivets and vents catch the passing street lights.
         for x in [7,33]:
             line([x,27,x+5,26],ink,2)
@@ -129,8 +143,8 @@ atlas(16,48,40,car,'cars')
 def hero(frame):
     # Eight poses per costume: breathing, stepping, release, follow-through.
     outfit, pose = divmod(frame, 8)
-    suit=[gold,blue,pink,'#ff5216','#9fff37','#e1eeff'][outfit]
-    steel=['#96abd7','#5cf4ff','#faa4ff','#ff8834','#70fb99','#ba76ff'][outfit]
+    suit=[gold,blue,pink,'#ff5216','#9fff37','#e1eeff','#32ffb6'][outfit]
+    steel=['#96abd7','#5cf4ff','#faa4ff','#ff8834','#70fb99','#ba76ff','#ff497d'][outfit]
     skin='#f89552'
     light='#ffce88'
     shadow='#a93936'
@@ -241,7 +255,16 @@ def hero(frame):
             line([29,y+1,29,y-6,37,y-10,46,y-7,47,y],steel,3)
             line([30,y-2,44,y-2],ink,3)
             rect(35,y-2,44,y-1,suit)
-atlas(48,80,86,hero,'heroes')
+    if outfit==6:
+        line([28,52,35,57,48,48],suit,3)
+        line([12,13+bob,5,9+bob,7,17+bob],suit,3)
+        line([43,28+bob,51,24+bob,49,31+bob],steel,3)
+    for x in [24,30,44,49]:
+        rect(x,61,x+1,62,white)
+    line([26,66,31,68,34,68],steel)
+    line([10,45+bob,14,42+bob,18,42+bob],light)
+    line([52,39+bob,55,38+bob,60,41+bob],white)
+atlas(56,80,86,hero,'heroes')
 baby_colors=['#2785ff',pink,gold,'#7bd012','#a060eb',blue,'#ff7720','#ed2345']
 def baby(i):
     c=baby_colors[i]
@@ -838,3 +861,75 @@ def reaction_face(i):
                   x-7,45,x-4,38,x-10,35,x-3,33],gold)
         rect(55,56,71,58,white)
 atlas(2,128,104,reaction_face,'reactions')
+
+# Side elevations for the trophy garage and overhead traffic.
+def coupe(i):
+    paint='#'+('0bebde ef32af e95b15 a144ff c1ef23 688199 ffad12 e92442 b4d9ff 2769ff 92cfff 47286f 89899f 403953 d0357a'.split()[i])
+    mid=shade(paint,.63)
+    hi=shade(paint,1.55)
+    trim=[gold,blue,pink,white][i%4]
+    heavy=i in (2,6,7,12,13,14)
+    h=6 if i==6 else 9 if heavy else 13
+    rear=19 if i==6 else 30 if heavy else 42
+    nose=66+(i%3)*4
+    if not heavy:
+        line([18,29,12,11,4,11,29,11],ink,5)
+        line([5,10,28,10],paint,3)
+        line([6,9,23,9],hi)
+        line([11,12,17,24],mid,2)
+    poly([3,27,8,22,23,21,rear,h, nose,h,nose+22,23,112,26,123,32,126,46,7,46,2,39],ink)
+    poly([6,28,11,24,24,23,rear+1,h+2,nose,h+2,nose+21,25,112,28,121,33,123,44,8,44],mid)
+    poly([9,26,30,24,91,25,112,28,121,33,119,36,7,37],paint)
+    poly([27,24,rear+3,h+3,nose-1,h+3,nose+17,24],ink)
+    poly([32,22,rear+4,h+4,nose-2,h+4,nose+13,22],'#33417b')
+    line([rear+6,h+4,nose-4,h+4,nose+6,19],'#77befb')
+    line([rear+11,h+3,rear+10,23],ink,3)
+    line([rear+4,h+1,nose-3,h+1],hi)
+    line([8,26,23,24,78,25,110,28],hi,2)
+    line([11,41,88,41,119,38],ink,3)
+    line([32,44,93,44],trim)
+    line([6,29,15,29],pink,3)
+    line([109,30,120,32],white,3)
+    rect(115,37,124,40,ink)
+    if i%3==0:
+        poly([38,29,65,28,53,33,87,29,51,40,58,34,38,36],trim)
+    elif i%3==1:
+        for x in range(39,76,9):
+            poly([x+5,28,x+10,28,x+3,38,x-2,38],trim)
+    else:
+        line([37,30,48,34,59,28,72,36,88,29],trim,3)
+    rect(51,26,56,27,ink)
+    if heavy and i!=6:
+        rect(87,16,108,25,ink)
+        rect(88,17,106,20,white)
+        for x in range(90,108,4): rect(x,21,x+1,24,'#9196b8')
+    if i>=10:
+        for x in [8,13,18]:
+            line([x,22,x-6,10],ink,4)
+            line([x,21,x-6,9],white,2)
+    for x in (24,99):
+        for r,c in [(13 if heavy else 12,ink),(10,'#373350'),(9,ink),(7,'#b5bee0'),(6,'#48405e')]:
+            oval((x-r,42-r,x+r,42+r),c)
+        for k in range(6):
+            line([x,42,x+round(6*math.cos(k*1.047)),42+round(6*math.sin(k*1.047))],white,2)
+        oval((x-2,40,x+2,44),trim)
+atlas(15,128,56,coupe,'collection')
+
+def chopper(i):
+    line([5,11,26,14,34,9],ink,4)
+    line([5,10,26,13],pink,2)
+    poly([1,6,6,6,9,12,6,15],ink)
+    oval((21,7,42,19),ink)
+    line([23,11,28,8,35,8,40,13],white,2)
+    poly([33,9,37,10,40,14,33,14],blue)
+    line([24,15,32,16,38,16],pink,2)
+    line([31,7,31,4],ink,3)
+    line([8+i*6,4,53-i*6,4],white)
+    line([24,18,26,21,40,21],ink,2)
+    rect(4,7,5,8,gold if i%2 else pink)
+atlas(4,56,24,chopper,'chopper')
+
+def glow(_):
+    for r in range(47,0,-1):
+        oval((48-r,48-r,48+r,48+r),(255,255,255,int(185*(1-r/48)**2)))
+atlas(1,96,96,glow,'light')

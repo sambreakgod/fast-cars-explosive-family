@@ -116,6 +116,18 @@ def compose(index, session):
                 add(offset+beat, lead, -.18)
                 add(offset+beat+3, lead*.29, .54)
                 add(offset+beat+6, lead*.12, -.6)
+        # Answer the lead with a picked octave riff in the second half.
+        if bar >= 9 and bar % 2:
+            for j, beat in enumerate([1, 6, 8, 11, 14]):
+                t = time(.65)
+                phase = tau*hz(tonic+12+motif[4-j])*t
+                pluck = (.105*np.sin(phase)+.052*np.sin(2*phase)+.024*np.sin(3*phase))
+                pluck *= envelope(t,.004,6.2)
+                add(offset+beat,pluck,.28)
+                add(offset+beat+3,pluck*.23,-.55)
+    # Short stereo room reflections wrap across the seam.
+    for delay, amount in [(.029,.064),(.047,.041),(.081,.026)]:
+        song += np.roll(song[:,::-1],round(rate*delay),axis=0)*amount
     write('track'+str(index), song, .71)
 
 

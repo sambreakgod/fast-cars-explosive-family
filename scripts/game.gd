@@ -1,4 +1,4 @@
-extends "res://scripts/show.gd"
+extends "res://scripts/club.gd"
 
 const LEVELS = ["music_level","fx_level","voice_level"]
 
@@ -21,11 +21,24 @@ func title_screen():
 		button(["story","map","endless","challenges","garage","scores","settings","credits"][i],
 			["Play   /   %02d"%p.wave,"City map","Endless","Challenges","Garage","High Scores","Settings","Credits"][i],40-i*2,116+i*28,206,25)
 	box(18,336,178,16,Color("0c0824cc"))
-	label("BETA  5.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+	label("BETA  6.0    //    "+str(p.coins)+" COINS",24,348,10,YELLOW)
+
+	button("train","Learn to play",438,306,189,39)
 
 func menus():
 	match screen:
 		"menu": title_screen()
+		"club": club()
+		"missions": missions()
+		"weapons": weapons()
+		"controls": controls()
+		"collection": collection()
+		"trained":
+			heading("Ready to roll!")
+			sprite(CAST,3,128,104,Vector2(320,145),1.4)
+			label("Protect cyan. Chain red. Keep the city safe.",320,239,13,ICE,true)
+			button("story","Play",105,278,205,42)
+			button("menu","Menu",330,278,205,42)
 		"comic": draw_comic()
 		"map": city_map()
 		"clear","win": results()
@@ -60,8 +73,9 @@ func menus():
 				var key = ["assist","crt","lite"][i]
 				button(key,["Touch assist","CRT lines","Reduced effects"][i]+("   ON" if p[key] else "   OFF"),159,99+i*34,322,31)
 			button("difficulty","Difficulty / "+DIFFICULTIES[p.difficulty],159,201,322,31)
-			button("fullscreen","Fullscreen   /   F",159,238,322,34)
+			button("fullscreen","Fullscreen",103,237,231,36)
 			button("menu","Back",210,292)
+			button("controls","Touch + FX",344,237,223,36)
 		"mixer":
 			heading("Audio mixer")
 			button("sound","Master   "+("ON" if p.sound else "OFF"),188,68,264,33)
@@ -84,7 +98,8 @@ func menus():
 				label(["More civilians. Watch the blast zone.","Limited deliveries. Make every shot count.","Marriage trouble. Watch for aim drift."][i],320,111+54*i,12,ICE,true)
 			button("daily","Daily / Stock gear",128,229,384,32)
 			label("%s    Best %08d    /    Resets 00 UTC"%[MEDALS[p.medal],p.daily_best],320,281,12,YELLOW,true)
-			button("menu","Back",210,301)
+			button("menu","Back",48,303,163,39)
+			button("club","Boss Rush / Missions / More",222,303,378,39)
 		"credits":
 			heading("BreakGod Studios")
 			for i in 7:
@@ -105,7 +120,15 @@ func select(id):
 		if i==2: sound.speak(0,3)
 		profile.save()
 		return
-	if id.begins_with("city"):
+	if id.begins_with("claim"):
+		cursor = int(id.right(1))
+		claim_task(cursor)
+	elif id.begins_with("demo"):
+		preview = int(id.right(1))
+		cursor = preview
+		page_age = 0
+		sound.fx(preview)
+	elif id.begins_with("city"):
 		district = int(id.right(1))
 		cursor = district
 	elif id.begins_with("wave"):
@@ -133,6 +156,28 @@ func select(id):
 		else: sound.fx(12)
 	else:
 		match id:
+			"train": start(TRAIN)
+			"rush": start(RUSH)
+			"weekly": start(WEEKLY)
+			"club":
+				profile.weekly_reset(int(Time.get_unix_time_from_system()/86400))
+				change(id)
+			"collection":
+				exhibit_from = screen
+				exhibit = 0
+				for i in 15:
+					if p.cars & (1<<i):
+						exhibit = i
+						break
+				change(id)
+			"prev","forward":
+				exhibit = posmod(exhibit+(1 if id=="forward" else -1),15)
+				cursor = int(id=="forward")
+			"sensitivity","large","lights":
+				if id=="sensitivity": p.sensitivity = (p.sensitivity+1)%3
+				else: p[id] = not p[id]
+				cursor = ["large","sensitivity","lights"].find(id)
+				profile.save()
 			"map":
 				district = ((wave if replay and screen=="clear" else p.wave)-1)/10
 				change(id)
@@ -141,6 +186,9 @@ func select(id):
 				change(id)
 			"fullscreen": toggle_fullscreen()
 			"garage":
+				if screen=="collection":
+					change(id)
+					return
 				note_timer = 0
 				garage_from = screen
 				change(id)
@@ -162,7 +210,7 @@ func select(id):
 			"next":
 				if mode==0 and wave%10==0: comic(wave/10)
 				else:
-					wave+=1
+					wave+=10 if mode==RUSH else 1
 					begin_wave()
 			"outfit":
 				p.outfit = (p.outfit+1)%profile.suit_count()
@@ -190,9 +238,9 @@ func pointer(pos,index,pressed,is_touch):
 			if b[0].has_point(pos):
 				select(b[1])
 				break
-	elif pos.x>590 and pos.y<45:
+	elif pos.x>(570 if p.large else 590) and pos.y<(61 if p.large else 45):
 		change("pause")
-	elif pos.y>=306:
+	elif pos.y>=(289 if p.large else 306):
 		if pos.x>=495: activate()
 		else: pick(clampi(int((pos.x-8)/60),0,7))
 	elif intro>0 or knockout>0 or collect(pos):
@@ -202,6 +250,8 @@ func pointer(pos,index,pressed,is_touch):
 		dragging = index
 		drag_offset = tin-pos.x if abs(pos.x-tin)<38 else 0
 		tin = clampf(pos.x+drag_offset,40,600)
+		drag_origin = tin
+		drag_start = pos.x
 	elif pos.y>=43 and held==-1:
 		held = index
 		aim = pos
@@ -216,6 +266,10 @@ func _input(event):
 			cursor = 0
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
+			elif screen=="controls": change("settings")
+			elif screen=="collection": change(exhibit_from)
+			elif screen in ["missions","weapons"]: change("club")
+			elif screen=="club": change("challenges")
 			elif screen=="mixer": change(mixer_from)
 			elif screen=="garage": change(garage_from)
 			elif screen=="comic": advance(true)
@@ -239,7 +293,7 @@ func _input(event):
 	elif event is InputEventScreenTouch:
 		pointer(event.position,event.index,event.pressed,true)
 	elif event is InputEventScreenDrag:
-		if event.index==dragging: tin = clampf(event.position.x+drag_offset,40,600)
+		if event.index==dragging: tin = clampf(drag_origin+(event.position.x-drag_start)*[.72,1.0,1.36][p.sensitivity],40,600)
 		if event.index==held:
 			aim = event.position
 			touch = true
@@ -265,6 +319,9 @@ func vehicle(c):
 	var pos = c.pos
 	var bad = hostile(c)
 	var neon = PINK if bad else ICE
+	halo(pos+Vector2(0,14*z),z,Color(neon,.56))
+	if c.hit>0 and not p.lite:
+		pos = pos-Vector2(0,round(5*sin(c.hit*PI/.13)))
 	var w = 20*z
 	var y = pos.y+15*z
 	var pulse = .5+.5*sin(age*10+c.lane)
@@ -321,6 +378,7 @@ func vehicle(c):
 		label("SAFE",pos.x,pos.y-21*z,9,ICE,true)
 	if c.shield: draw_arc(pos,24*z,0,PI,16,ICE,3)
 	if c.stun>0: label("ZZZ",pos.x,pos.y,12,ICE,true)
+	if c.warn and mode==RUSH: draw_arc(c.pos,15,0,TAU,16,ICE if c.action<.48 else YELLOW,2)
 	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
 
 func effects_draw():
@@ -342,6 +400,7 @@ func effects_draw():
 			budget-=1
 			var scale_fx = e.size/(23.0 if e.baby<0 else 27.0)
 			if t<.22:
+				halo(pos,scale_fx*2.5,Color(YELLOW,.9*(1-t/.22)))
 				draw_arc(pos,scale_fx*(6+t*130),0,TAU,24,Color(YELLOW,1-t/.22),3)
 			sprite(BLAST,mini(8,int(t*14.5)),64,64,pos,scale_fx)
 			if e.baby<0 and not p.lite and budget>8:
@@ -377,15 +436,19 @@ func hud():
 	box(467,18,113,10,Color("42204b"))
 	box(467,18,113.0*hp/max_hp(),10,ICE if hp>30 else PINK)
 	for i in 10: box(467+i*11,18,1,10,INK)
+	if p.large: box(584,3,48,33,Color("503766"))
 	for i in 2: box(604+i*8,11,5,16,YELLOW)
 	box(0,289,640,71,INK)
 	label(AMMO[ammo],12,301,11,YELLOW)
-	if turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
+	if mode==WEEKLY: label(WEEK_TASKS[p.week%3]+("   %d/8"%precision_hits if p.week%3==2 else "   Failed" if (hurt if p.week%3==0 else escaped) else "   OK"),165,301,11,ICE)
+	elif turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
 	elif mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
 	elif quote_time>0: label(quote,154,301,10,ICE)
-	else: label("Red = hostile   /   Cyan = protect",174,301,10,ICE)
+	elif mode==RUSH: label("Hit yellow for damage / cyan to cancel",172,301,10,ICE)
+	else: label("Red arrow = hostile   /   SAFE = protect",174,301,10,ICE)
 	for i in 8:
 		var x = 8+60*i
+		if p.large: box(x-1,304,59,54,Color("573375"))
 		box(x,307,56,45,Color("30214e") if i!=ammo else Color("81406a"))
 		box(x,307,56,2,YELLOW if i==ammo else GREY)
 		sprite(ACTIONS,i+8*(int(age*7)%4 if i==ammo else 0),16,16,Vector2(x+27,326+int(sin(age*5+i)*2)),1.55,Color.WHITE if stock[i]!=0 else Color(.4,.4,.45))
@@ -397,6 +460,9 @@ func hud():
 	box(504,328,117,6,INK)
 	box(504,328,117*(frenzy/8 if frenzy>0 else power/100),6,ICE)
 	label("%.1f SEC"%frenzy if frenzy>0 else "SPACE" if power>=100 else "%d%%"%power,562,348,11,WHITE,true)
+	if mode==TRAIN:
+		practice_hud()
+		return
 	if knockout>0:
 		boss_finish()
 		return
@@ -432,6 +498,7 @@ func boss_hud():
 func draw_family():
 	var at = Vector2(tin,246)
 	var pose = int(age*3)%2
+	if not p.lite: at.y+=round(sin(age*4)*1.4-4*sin(maxf(0,throw_time)*PI/.31))
 	if walk_time>0: pose = [2,3,4,3][int(walk_time*12)%4]
 	if throw_time>0: pose = 5+clampi(int((.31-throw_time)*10),0,2)
 	if frenzy>0:
@@ -469,6 +536,7 @@ func freeway():
 	sprite(LANDMARKS,area,100,140,Vector2(124,113))
 	draw_texture_rect_region(ROAD,Rect2(0,0,640,290),Rect2(640*area,0,640,290))
 	weather()
+	sky_traffic()
 	roadside()
 	for side in [-1,1]:
 		for i in 3:
@@ -500,6 +568,11 @@ func freeway():
 		sprite(ACTIONS,s.id+8*(int(t*6)%4),16,16,Vector2.ZERO,(1.7 if s.id==2 else 1.1)+sin(PI*t)*.45)
 		draw_set_transform(Vector2.ZERO)
 	effects_draw()
+	if hit_timer>0 and not p.lite:
+		var u = 1-hit_timer/.16
+		for i in 10:
+			var axis = Vector2.from_angle(i*TAU/10+age)
+			draw_line(impact_at+axis*(8+u*24),impact_at+axis*(25+u*18),Color(WHITE,1-u),2)
 	overdrive()
 	if flash>0 and not p.lite: box(0,0,640,290,Color(WHITE,.12))
 	draw_set_transform(Vector2.ZERO)
@@ -518,7 +591,7 @@ func freeway():
 	if civilian_risk(mark,ammo):
 		draw_arc(mark,18,0,TAU,20,PINK,2)
 		label("Civilian!",clampf(mark.x,50,590),mark.y-22,11,PINK,true)
-	if touch and held>=0 and ammo!=7:
+	if (ammo>0 or (touch and held>=0)) and ammo!=7 and ammo!=1:
 		draw_arc(mark,radius(ammo),0,TAU,32,Color(ICE,.4),1)
 	if ammo==1:
 		for side in [-1,1]:
@@ -538,8 +611,8 @@ func _draw():
 	elif screen not in ["menu","win","clear","garage","map","comic"]:
 		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	if screen!="drive": menus()
-	if not notices.is_empty() and screen in ["drive","clear","win"] and intro<=0 and knockout<=0:
-		var y = 272 if screen=="drive" else 110
+	if not notices.is_empty() and screen in ["drive","clear","win","missions"] and intro<=0 and knockout<=0:
+		var y = 272 if screen=="drive" else 83 if screen=="missions" else 110
 		ribbon("Unlocked  /  "+notices[0],320,y,11,YELLOW)
 	if page_age<.16 and not p.lite and screen not in ["pause","drive","lost"]:
 		var edge = 640*page_age/.16

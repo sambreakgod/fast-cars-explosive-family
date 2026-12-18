@@ -35,7 +35,8 @@ func label(msg,x,y,size=12,col=WHITE,center=false):
 
 func sprite(tex,i,w,h,pos,scale_factor=1.0,tint=Color.WHITE):
 	var dimensions = Vector2(w,h)*scale_factor
-	draw_texture_rect_region(tex,Rect2((pos-dimensions*.5).round(),dimensions.round()),Rect2(i*w,0,w,h),tint)
+	var columns = maxi(1,int(tex.get_width()/w))
+	draw_texture_rect_region(tex,Rect2((pos-dimensions*.5).round(),dimensions.round()),Rect2((i%columns)*w,(i/columns)*h,w,h),tint)
 
 func button(id,msg,x,y,w=220,h=29):
 	var rect = Rect2(x,y,w,h)
@@ -152,12 +153,22 @@ func garage():
 		label("MAX" if tier==5 else "$%d"%price(i),571,y+21,13,ICE if tier==5 or price(i)<=p.coins else GREY,true)
 	for i in 7:
 		box(24+i*8,234-i*3,185-16*i,2,Color("693254") if i%2 else Color("c34179"))
-	sprite(HERO,p.outfit*8+int(clock*3)%2,80,86,Vector2(117,144),2.0)
+	var index = clampi(cursor,0,6)
+	var phase = fmod(clock*(1+p.up[index]*.14),1.5)/1.5
+	sprite(HERO,p.outfit*8+(5+int(phase*3) if index<4 else int(clock*3)%2),80,86,Vector2(117,144),2.0)
+	if index<4:
+		var at = Vector2(150+phase*48,196-sin(phase*PI)*82)
+		sprite(BABIES,0,16,16,at,1.2)
+		if phase>.74: sprite(BLAST,int((phase-.74)*28),64,64,at,.6+.11*p.up[2])
+	else:
+		for n in 5: box(38+34*n,221,30,5,ICE if n<p.up[index] else GREY)
 	button("outfit",profile.SUITS[p.outfit],24,247,184,34)
 	var count = profile.suit_count()
 	label("Suit %d / %d"%[p.outfit+1,count],116,299,11,ICE,true)
-	label("Next at wave %d"%profile.GATES[count] if count<5 else "Secret / 100 stars" if count==5 else "All suits unlocked",116,319,11,YELLOW,true)
-	label(garage_note if clock<note_timer else "Select a part to upgrade",235,322,10,ICE)
+	label("Next at wave %d"%profile.GATES[count] if count<5 else "Secret / 100 stars" if count==5 else "Collect 5 bosses" if count==6 else "All suits unlocked",116,319,11,YELLOW,true)
+	var hints = ["Throw damage","Shots per sec","Blast size","Flight speed","Ammo slots","Charge rate","Defence"][index]
+	label(garage_note if clock<note_timer else hints+"   %d / 5"%p.up[index],235,322,10,ICE)
+	button("collection","Collection",302,4,183,34)
 	button(garage_from,"Back",481,302,137,34)
 
 func results():
@@ -173,7 +184,12 @@ func results():
 		var x = fmod(147*i+clock*23,640)
 		var y = fmod(i*87+page_age*(35+i),298)
 		box(x,y,2,4,[PINK,ICE,YELLOW][i%3])
-	label("Humanity wins!" if screen=="win" else "Daily / "+MEDALS[rating] if mode==DAILY else "Wave %02d clear!"%wave,320,40,26,YELLOW,true)
+	var title = "Wave %02d clear!"%wave
+	if screen=="win": title = "Humanity wins!"
+	elif mode==DAILY: title = "Daily / "+MEDALS[rating]
+	elif mode==WEEKLY: title = "Weekly won!" if victory else "Goal missed"
+	elif mode==RUSH: title = "Rush champion!" if victory else "Boss %d down!"%(area+1)
+	label(title,320,40,26,YELLOW,true)
 	for i in 3:
 		var t = clampf((page_age-i*.16)*5,0,1)
 		sprite(BADGES,0 if i<rating else 1,24,24,Vector2(260+60*i,82-20*(1-t)),2*t+.05)
@@ -192,7 +208,7 @@ func results():
 	label("Total   %08d"%score,142,250,13,YELLOW)
 	label("+%d coins"%coins_gained,386,250,12,ICE)
 	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
-	if mode==DAILY:
+	if mode in [DAILY,WEEKLY] or (mode==RUSH and victory):
 		button("retry","Retry",41,302,180,36)
 	elif screen=="win" or replay:
 		button("map","City map",41,302,180,36)
