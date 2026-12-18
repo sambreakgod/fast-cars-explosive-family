@@ -4,6 +4,23 @@ A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-200
 
 ![Title illustration](art/title.png)
 
+## Full Throttle · 1.5
+
+Open **Arcade → Baby Lab → Boost**. Pick a portrait, then Equip. The four Boost weapons share slot upgrades and Midnight access with the original lab. Switch back with Classic. Restore returns that slot to stock. The firing range uses the selected page with infinite ammo and a disposable profile.
+
+| Slot | Boost | How to use it |
+| --- | --- | --- |
+| 4 | Baby Shark Tank | Drop a turret near traffic. It fires up to four guided shells in 2.2 seconds. Keep civilians clear of the impacts. |
+| 5 | Grand Theft Toddler | Steal a nearby ordinary rival and ram the next target. The car explodes after 0.55 seconds even if alone. The ram spares civilians. |
+| 6 | The Mother-in-Law | Reverse ordinary rivals in the circle for 1.5 seconds. Follow up with a blast. |
+| 7 | Tax Deduction | Earn eight extra coins per wreck, including the chain. Normal civilian penalties apply. |
+
+Black Hole Barry remains in Classic slot 3. Stock-only events still use the original weapons. Daily rotates between rapid fire, faster traffic and wider blasts at midnight UTC.
+
+In **Arcade → Street Wars**, Axel and Clutch take turns challenging you. Each remembers the last result. Look for fuel tankers in pairs and hit them to set off a chain. Win three bounties to unlock the Pit Bots crew. Finish all 50 Story waves to unlock Pit Devils. These alternate characters use the same controls and stats. Select unlocked teams under **Arcade → High scores → Career → Suit**. Finishing the story adds one prestige rank and resets the story checkpoint to wave one. Each rank adds five coins per story checkpoint clear up to 25 extra coins. Existing completed campaigns start at rank one.
+
+Turn up Voices in the mixer to hear the new synthetic announcer. The firing range, Survival and Daily share a new music loop. Reduced effects skips engine debris and wet road reflections. Run tools/throttle_reel.sh with a display and FFmpeg to record 15 seconds of staged gameplay with the in-game mixer.
+
 ## Family Forever · 1.4
 
 Choose **Story** to play the original five cities or **World Tour** for a separate 30-wave campaign. Both share upgrades, coins and cosmetics. World Tour is available from the start. Each city has ten waves and two boss encounters.

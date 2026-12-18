@@ -115,7 +115,10 @@ func draw_comic():
 			box(train,166,73,3,PINK)
 	var edge = 320-side*(140+slide*slide*300)
 	draw_colored_polygon([Vector2(edge-148,20),Vector2(edge+154,20),Vector2(edge+114,230),Vector2(edge-188,230)],color)
-	sprite(CAST,actor,128,104,Vector2(edge-14,136+round(sin(page_age*6)*2)),2)
+	var mouth = [0,1,2,1,0,2,0,1][int(t*10)%8] if not p.lite and t<2.4 else 0
+	var face = Vector2(edge-14,136+round(sin(t*6)*2))
+	if mouth: sprite(preload("res://art/talk.png"),actor+4*(mouth-1),128,104,face,2)
+	else: sprite(CAST,actor,128,104,face,2)
 	box(0,0,640,37,INK)
 	label("Reel %02d   /   "%(chapter+1)+ISSUES[chapter],22,25,15,color)
 	label("%d / %d"%[panel+1,PANELS[chapter].size()],547,25,14,WHITE)
@@ -193,6 +196,17 @@ func debris(pos,t,side,z):
 	draw_set_transform(center,side*t*14)
 	sprite(SCRAP,0,16,16,Vector2.ZERO,z,Color(1,1,1,clampf((1.23-t)*4,0,1)))
 	draw_set_transform(Vector2.ZERO)
+	if t<1.13:
+		# Spinning engine block, followed by two progressively shorter bounces.
+		var flight = minf(t,.61)
+		var height = 395*flight*(.61-flight)
+		if t>.61:
+			var hop = fmod(t-.61,.26)
+			height = 540*hop*(.26-hop)*(.42 if t>.87 else 1.0)
+		var block = pos+Vector2(-side*65*(1-exp(-2*t)),11-height)
+		draw_set_transform(block,-side*minf(t,.87)*10)
+		sprite(preload("res://art/v8.png"),0,24,20,Vector2.ZERO,z*.9,Color(1,1,1,clampf((1.13-t)*5,0,1)))
+		draw_set_transform(Vector2.ZERO)
 	if t>.48: return
 	for i in 4:
 		var offset = Vector2((i-1.5)*95*t,335*t*t-(124+27*(i%3))*t)
@@ -202,7 +216,9 @@ func boss_finish():
 	if p.lite:
 		ribbon(FINISH[fallen],320,90,18,YELLOW)
 		return
-	var t = 1-knockout/.95
+	var elapsed = 1-knockout/.95
+	# Hold the moment of impact in slow motion.
+	var t = elapsed+.108*sin(TAU*elapsed)
 	box(0,38,640,251,Color("140621dd"))
 	var at = Vector2(320,161)
 	for i in 34:
@@ -231,7 +247,7 @@ func reaction_card():
 	var y = 179+pow(1-minf(1,abs(reaction)*4),2)*38
 	box(x-41,y-37,82,74,YELLOW if positive else PINK)
 	box(x-39,y-35,78,70,INK)
-	sprite(REACTIONS,int(positive),128,104,Vector2(x,y-3),.58)
+	sprite(REACTIONS,int(positive),128,104,Vector2(x,y-3+sin(clock*18)*2),.58+.035*sin(clock*16))
 	ribbon("Yeah!" if positive else "Oi!",x,y+32,11,WHITE)
 
 func ribbon(text,x,y,size,color):

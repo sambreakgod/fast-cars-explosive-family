@@ -25,7 +25,7 @@ func title_screen():
 	button("garage","Garage",14,240,234,36)
 	button("settings","Settings",11,281,234,36)
 	draw_line(Vector2(14,326),Vector2(225,326),PINK,2)
-	label("1.4   /   Family Forever",16,345,11,ICE)
+	label("1.5   /   Full Throttle",16,345,11,ICE)
 	box(448,317,183,31,Color("0b0626de"))
 	label("$ %06d"%p.coins,540,338,13,YELLOW,true)
 
@@ -125,7 +125,7 @@ func menus():
 				var gate = [3,5,10][i]
 				button("mode"+str(i+2),MODES[i+2]+("   /   Beat %d"%gate if p.best<=gate else ""),128,65+54*i,384,30)
 				label(["More civilians. Watch the blast zone.","Limited deliveries. Make every shot count.","Marriage trouble. Watch for aim drift."][i],320,111+54*i,12,ICE,true)
-			button("daily","Daily / Stock gear",128,229,384,32)
+			button("daily","Daily / "+RULES[p.daily_day%3],128,229,384,32)
 			label("%s    Best %08d    /    Resets 00 UTC"%[MEDALS[p.medal],p.daily_best],320,281,12,YELLOW,true)
 			button("menu","Back",48,303,163,39)
 			button("club","Boss Rush / Missions / More",222,303,378,39)
@@ -163,7 +163,7 @@ func select(id):
 		else:
 			cursor = n%6
 			sound.fx(12)
-	elif id.begins_with("sample") or id in ["equip","research","costume"]:
+	elif id.begins_with("sample") or id in ["equip","research","costume","bank"]:
 		lab_action(id)
 	elif id.begins_with("titan"):
 		var choice = int(id.right(1))
@@ -225,9 +225,9 @@ func select(id):
 				change("highlight")
 			"leave_clip": change(reel.origin)
 			"paint":
-				for step in range(1,4):
-					var choice = (p.paint+step)%3
-					if choice==0 or (choice==1 and p.lab_used==63) or (choice==2 and p.boss_wins>=10):
+				for step in range(1,6):
+					var choice = (p.paint+step)%5
+					if choice==0 or (choice==1 and p.lab_used==63) or (choice==2 and p.boss_wins>=10) or (choice==3 and p.duels>=3) or (choice==4 and p.prestige>0):
 						p.paint = choice
 						break
 				profile.save()
@@ -447,6 +447,12 @@ func vehicle(c):
 	for k in 3:
 		var edge = (3-k)*3*z
 		box(pos.x-w-edge,y-1,w*2+edge*2,5+edge,Color(neon,.055+.06*pulse))
+	if not p.lite and p.lights and ((mode==TOUR and tour_city()==0) or (mode!=TOUR and area in [1,2])):
+		for side in [-1,1]:
+			for n in 8:
+				var ripple = sin(age*5+n*2+pos.x)
+				var strip = pos+Vector2(side*13+ripple*2,19+n*3)*z
+				box(strip.x-5,strip.y,10+4*ripple,2,Color(WHITE if n<2 else neon,.46-.05*n))
 	if c.boost>0:
 		for side in [-1,1]:
 			var tail = pos+Vector2(12*side,-12)*z
@@ -479,6 +485,7 @@ func vehicle(c):
 	elif mode==TOUR:
 		sprite(IMPORTS,(c.kind if bad else CIV)+16*tour_city(),48,40,pos,z,tint)
 	else: sprite(CARS,c.kind if bad else CIV,48,40,pos,z,tint)
+	if c.get("reverse",0)>age: label("REV",pos.x,pos.y+26*z,10,YELLOW,true)
 	if c.get("captain",false): label("Captain",pos.x,pos.y-29*z,10,YELLOW,true)
 	if c.has("armor"):
 		if c.armor>0:
@@ -588,6 +595,8 @@ func hud():
 		label(quote if boss_car!=null and quote_time>0 else status,165,301,10,ICE if not storm() else YELLOW)
 	elif mode==SURVIVAL: label("Boss in "+stopwatch(maxi(0,(powers.last_boss+1)*180-int(age)))+"   /   Perks "+str(powers.minute)+"   /   No repairs",174,301,11,ICE)
 	elif mode==RANGE_MODE: label("Range   /   Unlimited shots   /   Pause to exit",173,301,11,ICE)
+	elif street() and quote_time>0 and (quote.begins_with("Axel") or quote.begins_with("Clutch")): label(quote,166,301,10,YELLOW)
+	elif mode==DAILY: label("Stock gear   /   "+RULES[p.daily_day%3],175,301,11,ICE)
 	elif street(): label("Bounties  %02d     /     "%patrol.count+("P2   IJKL + U   /   RT" if mode==DUO else "Stop the wanted racers"),165,301,11,ICE)
 	elif mode==WEEKLY: label(WEEK_TASKS[p.week%3]+("   %d/8"%precision_hits if p.week%3==2 else "   Failed" if (hurt if p.week%3==0 else escaped) else "   OK"),165,301,11,ICE)
 	elif turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
@@ -669,7 +678,7 @@ func draw_family():
 		if c.pos.y>195 and abs(c.pos.x-tin)<48:
 			tint.a = .42
 			break
-	var zoom = 1.1+(.038*sin(PI*throw_time/.31) if throw_time>0 and not p.lite else 0.0)
+	var zoom = 1.18+(.038*sin(PI*throw_time/.31) if throw_time>0 and not p.lite else 0.0)
 	sprite(hero_sheet(),hero_index()+pose,80,86,at,zoom,tint)
 	trim(pose,at,zoom,tint)
 	if throw_time<=0:
@@ -704,6 +713,13 @@ func freeway():
 		weather()
 	if street(): patrol_sky()
 	else: sky_traffic()
+	if not p.lite and p.lights and ((mode==TOUR and tour_city()==0) or (mode!=TOUR and area in [1,2])):
+		for i in 19:
+			var y = 103+(i*37)%162
+			var x = lane_x(i%6,y)+14*sin(i*23)
+			for j in 4:
+				var wobble = sin(age*3+j+i*8)
+				box(x-14+4*wobble,y+j*2,27-abs(j-2)*6+wobble*4,1,Color(ICE if i%2 else PINK,.13+.07*wobble))
 	roadside()
 	flyovers()
 	for side in [-1,1]:

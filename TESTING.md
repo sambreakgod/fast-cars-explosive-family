@@ -1,3 +1,9 @@
+# Full Throttle checks
+
+- Run tools/web.sh for the full suite, including tests/throttle.gd, save migration, four weapons, rematches, prestige and 13 music loops.
+- Serve build/web on port 3000. Run python tests/throttle.py, python tests/street.py and python tests/browser_audio.py --street. Check Boost selection with touch, delayed impacts, co-op, master mute and resume.
+- Confirm the two secret crews in Career after unlocking. Compare the voice mix, impact timing, gear shifts and handset speakers with headphones. Try reduced effects and check frame pacing during a tanker chain on physical devices.
+
 # Family Forever checks
 
 - Run tools/web.sh for both campaign simulations and the 33 World Tour checks. They cover 1.3 backup import, checkpoints, armour, weather, ambushes, unlocks, both endings and gallery isolation.

@@ -46,10 +46,18 @@ var powers = Powers.new()
 var fields = []
 var real_profile = null
 var specimen = 0
+var boost_page = false
+
+func loadout(slot):
+	if slot in [0,7]: return slot
+	var mask = 1<<(slot-1)
+	if p.boost & mask: return slot+12
+	return slot+8 if p.gear & mask else slot
 
 func weapon(slot):
 	if slot in [0,7] or mode in [TRAIN,DAILY,WEEKLY]: return slot
-	return slot+8 if mode==RANGE_MODE or p.gear & (1<<(slot-1)) else slot
+	if mode==RANGE_MODE: return slot+12 if boost_page and slot>=3 else slot+8
+	return loadout(slot)
 
 func ammo_name(slot):
 	var id = weapon(slot)
@@ -126,6 +134,28 @@ func claim_task(index):
 const DIFFICULTIES = ["Cruise","Arcade","Overdrive"]
 const MEDALS = ["No medal","Bronze","Silver","Gold"]
 const DAILY = 5
+const RULES = ["Rapid fire","Turbo traffic","Wide blasts"]
+const DRIVERS = ["Axel","Clutch"]
+
+func challenge(rule):
+	return mode==DAILY and p.daily_day%3==rule
+
+func challenge_driver(car):
+	var index = (p.duels+p.losses)%2
+	car.driver = index
+	var last = p.record[index]
+	var line = ["My rear view is your future.","My warranty covers revenge.","Still adjusting your mirrors?"]
+	var reply = ["Eat my carbon footprint!","That dent was personal.","Last time was too easy!"]
+	quote = DRIVERS[index]+" > "+(line if index==0 else reply)[mini(2,last)]
+	quote_time = 2.7
+
+func record_duel(car,won):
+	p.record[car.driver] = 1 if won else 2
+	if won:
+		p.duels+=1
+		if p.duels==3: notify_unlock("Pit Bots / Career")
+	else: p.losses+=1
+	dirty = true
 var roster = RandomNumberGenerator.new()
 var chapter = 0
 var panel = 0
@@ -426,6 +456,7 @@ func begin_wave():
 		announce(TITANS[titan] if mode==ARENA else "Phantom" if mode==SECRET else "Boss Rush")
 	elif mode==TOUR: announce(DESTINATIONS[tour_city()]+" / %02d"%wave)
 	elif street(): announce("Street Wars / "+MODES[mode])
+	elif mode==DAILY: announce("Daily / "+RULES[p.daily_day%3])
 	elif mode==WEEKLY: announce(WEEK_TASKS[p.week%3])
 	else: announce("%s  /  Wave %02d" % [AREAS[area],wave])
 	say(2,(wave-1)%4)
@@ -549,6 +580,9 @@ func target():
 				var velocity = c.speed*(.68+.0042*(c.y-80))*(.74 if frenzy>0 else 1.0)
 				var y = minf(275,c.y+velocity*(dt+1.25*clampf(c.boost,0,dt)))
 				var lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
+				if c.get("reverse",0)>age:
+					y = maxf(84,c.y-66*minf(dt,c.reverse-age))
+					lane = c.lane
 				pos = Vector2(lane_x(lane,y),y)
 	if mode==4 and fmod(age,12)>9:
 		pos.x += 26*sin(age*4)
@@ -556,7 +590,7 @@ func target():
 
 # Predict the first impact only. Ricochets and delayed charges can move again.
 func civilian_risk(dest,id,flight=-1.0):
-	if id==7: return false
+	if id in [7,16,17]: return false
 	var dt = flight_time(dest) if flight<0 else flight
 	for c in cars:
 		if c.kind<CIV: continue
@@ -582,7 +616,7 @@ func fire():
 		var end = dest+Vector2(side*(22+.1*(dest.y-80)),0)
 		shots.append({"from":origin,"end":end,"life":0.0,"time":flight,"id":weapon(ammo),"stick":null,"jumps":3 if weapon(ammo)==6 else 0})
 	var id = weapon(ammo)
-	if id>=9 and mode!=RANGE_MODE and p.lab_used!=63:
+	if id>=9 and id<=14 and mode!=RANGE_MODE and p.lab_used!=63:
 		p.lab_used |= 1<<(id-9)
 		dirty = true
 		if p.lab_used==63: profile.award(9)
@@ -594,12 +628,12 @@ func fire():
 	if stock[ammo]>0:
 		stock[ammo]-=1
 	if mode!=RANGE_MODE: ammo = 0
-	cooldown = .8/(1+.15*level(1))*(.5 if frenzy>0 else .6 if turbo>0 else 1.0)
+	cooldown = .8/(1+.15*level(1))*(.5 if frenzy>0 else .6 if turbo>0 or challenge(0) else 1.0)
 
 func radius(i):
 	if i>=9:
-		return ([100,116,84,119,78,161][i-9]+8*p.lab_up[i-9])*(1.2 if frenzy>0 else 1.0)
-	return [36,32,76,53,32,72,37,900][i]*(1+.085*level(2))*(1.35 if frenzy>0 else 1.0)
+		return ([100,116,84,119,78,161,148,88,104,58][i-9]+8*p.lab_up[Powers.tier_index(i)])*(1.2 if frenzy>0 else 1.0)
+	return [36,32,76,53,32,72,37,900][i]*(1+.085*level(2))*(1.35 if frenzy>0 else 1.25 if challenge(2) else 1.0)
 
 func hostile(c):
 	return c.kind<CIV and not (c.kind==5 and c.y<144)
@@ -674,7 +708,7 @@ func traffic(dt):
 			var offset = p.daily_day if mode==DAILY else wave
 			variant = (offset+order/7)%unlocked
 			kind = [0,2,2,0][variant]
-		if mode in [0,1,PURSUIT,DUO,TOUR] and wave>=4 and order==9 and wave%3==1:
+		if (mode in [0,1,TOUR] and wave>=4 and order==9 and wave%3==1) or (street() and order in [6,7,17,18]):
 			variant = 4
 			kind = 2
 		var wanted = street() and age>=patrol.next_chase
@@ -685,11 +719,12 @@ func traffic(dt):
 		var lead = spawn(kind,lane_id,84.0,variant)
 		if wanted:
 			lead.wanted = true
+			challenge_driver(lead)
 			lead.hp = 2
 			lead.maxhp = 2
 			lead.speed*=1.15
 			sound.fx(16)
-		if mode in [DAILY,WEEKLY]: lead.speed = 24+area*3
+		if mode in [DAILY,WEEKLY]: lead.speed = (24+area*3)*(1.32 if challenge(1) else 1.0)
 		remaining-=1
 		# A side-by-side pair creates a deliberate two-car shot. Keep the last spawn on schedule.
 		if mode not in [DAILY,WEEKLY] and remaining>=2 and order%(6 if wave<4 else 5)==1:
@@ -715,6 +750,10 @@ func traffic(dt):
 			if c.pos.x>650: cars.erase(c)
 			continue
 		c.stun-=dt
+		if c.get("reverse",0)>age:
+			c.y = maxf(84,c.y-dt*66)
+			c.pos = Vector2(lane_x(c.lane,c.y),c.y)
+			continue
 		if c.stun>0: continue
 		c.time+=dt
 		c.boost-=dt
@@ -765,6 +804,7 @@ func traffic(dt):
 			cars.erase(c)
 			if hostile(c):
 				escaped = true
+				if c.has("driver"): record_duel(c,false)
 				boss_lost = boss_lost or c.boss
 				if c.boss: boss_car = null
 				penalty(30 if c.boss else 10 if c.kind in [2,6,9] else 5,c.pos)
@@ -1034,8 +1074,8 @@ func explode(pos,id,rescue=true,bridge=false):
 	var kills = 0
 	var chain = 0
 	var secondary = 0
-	var size = 78 if bridge else radius(id)
-	var damage = (3.0 if id in [2,3,10] else 2.0 if id==9 else 1.0)+.32*level(0)
+	var size = 78 if bridge else 29 if id==16 else radius(id)
+	var damage = (3.0 if id in [2,3,10,18] else 2.0 if id==9 else 1.0)+.32*level(0)
 	burst(pos,minf(size,104),id if rescue else -1)
 	while todo.size()>0:
 		var blast = todo.pop_front()
@@ -1047,7 +1087,7 @@ func explode(pos,id,rescue=true,bridge=false):
 			var dist = center.distance_to(c.pos)
 			if dist>size+(14 if c.boss else 0): continue
 			if not hostile(c):
-				if bridge or id==7 or chain>0 or c.kind==5: continue
+				if bridge or id in [7,16] or chain>0 or c.kind==5: continue
 				if c.get("armor",0)>0:
 					c.armor = 0
 					pop(c.pos,"Armour lost")
@@ -1066,11 +1106,11 @@ func explode(pos,id,rescue=true,bridge=false):
 			if id==5 and chain==0:
 				c.stun = 3.5
 				continue
-			if c.shield and id!=7 and center.y>=c.y-4:
+			if c.shield and id!=7 and not (id==16 and chain==0 and not c.boss) and center.y>=c.y-4:
 				pop(c.pos,"BLOCK")
 				continue
 			if id==7 and c.boss: continue
-			var dealt = 100 if id==7 else damage
+			var dealt = 100 if id==7 or (id==16 and chain==0 and not c.boss) else damage
 			if c.boss and mode in [RUSH,ARENA] and chain==0 and c.warn and dist<16:
 				dealt+=2
 				pop(c.pos-Vector2(0,20),"Counter!")
@@ -1094,6 +1134,7 @@ func explode(pos,id,rescue=true,bridge=false):
 				points(750)
 				pop(c.pos,"Captain +750")
 			if c.get("wanted",false):
+				if c.has("driver"): record_duel(c,true)
 				patrol.count+=1
 				points(500)
 				pop(c.pos,"+500 Bounty")
@@ -1124,7 +1165,12 @@ func explode(pos,id,rescue=true,bridge=false):
 				knockout = .95 if not p.lite else .32
 				reaction = .9
 				announce("Boss totalled!  +3000")
-				say(2,5)
+				if p.voice_level>0:
+					sound.radio.stop()
+					sound.speak(3,3)
+					quote = "Announcer > Knockout!"
+					quote_time = 2.0
+				else: say(2,5)
 				sound.fx(12)
 			if c.kind==14 and wave==50 and mode==0: profile.award(6)
 			var value = 100+int(c.y<133)*50+int(c.boost>0 or c.kind==7)*50+50*(kills-1)+int(chain>0)*75+int(c.boss)*3000
@@ -1143,7 +1189,8 @@ func explode(pos,id,rescue=true,bridge=false):
 				combo_text = {3:"Double trouble",6:"Triple threat",10:"Road royalty",20:"Family legend"}[combo]
 				combo_time = 1.45
 				sound.fx(9,1+.04*multiplier())
-				if quote_time<=0: say(1,4)
+				if combo in [3,10,20] and p.voice_level>0: sound.speak(3,[3,10,20].find(combo))
+				elif quote_time<=0: say(1,4)
 			if c.boss or (p.kills-wave_kills)%6==0:
 				var reward = randi_range(0 if hp<max_hp() else 1,4)
 				if c.boss: reward = 0
@@ -1151,6 +1198,10 @@ func explode(pos,id,rescue=true,bridge=false):
 				add_drop(c.pos,item)
 		chain+=1
 
+	if kills>0 and id==18:
+		profile.earn(8*kills)
+		pop(pos+Vector2(0,24),"+$%d rebate"%(8*kills))
+		sound.fx(9,1.15)
 	if kills>p.best_chain and mode!=RANGE_MODE:
 		p.best_chain = kills
 		if kills>=5 and not "Pileup pro" in p.awards: profile.award(8)
@@ -1173,6 +1224,7 @@ func finish_wave():
 	if not hurt: profile.award(2)
 	points(int(not hurt)*500+int(not escaped)*500)
 	bonus = 30+int(not hurt)*15+int(not escaped)*15
+	if mode==0 and not replay: bonus+=5*mini(5,p.prestige)
 	profile.earn(bonus)
 	if mode==WEEKLY:
 		victory = [not hurt,not escaped,precision_hits>=8][p.week%3]
@@ -1233,6 +1285,8 @@ func finish_wave():
 			hp = max_hp()
 		p.wave = wave%50+1
 		if wave==50:
+			p.prestige+=1
+			notify_unlock("Prestige %d / Pit Devils"%p.prestige)
 			profile.award(7)
 			comic(5)
 			return
@@ -1252,6 +1306,7 @@ func _process(dt):
 	var paused = screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
 	var track = 7 if frenzy>0 else 6 if (boss_car!=null if mode==SURVIVAL else wave%5==0) else 8 if street() else area+1
+	if mode in [SURVIVAL,RANGE_MODE,DAILY] and frenzy<=0 and boss_car==null: track = 12
 	if mode==TOUR and frenzy<=0 and wave%5!=0: track = 9+tour_city()
 	if screen=="comic": track = 9+mini(chapter-6,2) if chapter>=6 else mini(chapter+1,5)
 	sound.music(track if racing or screen=="comic" else 0,dt,screen=="pause")

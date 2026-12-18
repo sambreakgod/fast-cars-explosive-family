@@ -44,10 +44,14 @@ Six interchangeable weapons, permanent research, a sandbox firing range and Surv
 
 The original 50 waves and the 30-wave World Tour have independent checkpoints. New city art, music, weather, convoy rescues, ambushes, alternate endings and the replay theatre are playable. Next, compare convoy survival rates and test the menu and weather on small physical screens.
 
+## 1.5 · Full Throttle
+
+The Boost bank adds four weapons. Two returning rivals, two unlockable crews, Story prestige and daily modifiers use local profiles. Verify the audio mix and high-traffic frame times on physical devices before release.
+
 ## Playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
-2. Evaluate the timing of boss finishes and add a comic replay gallery for completed chapters.
+2. Evaluate the timing of boss finishes and review the replay gallery on small screens.
 3. Refine soundtrack transitions, add longer musical variations and audition the synthesized dialogue on phone speakers.
 4. Validate production signing, controller navigation, accessibility settings and store packaging before native releases.
 5. Profile large chains on target hardware and adjust particles or batching if the frame budget exceeds 16.7 ms. Exercise browser save migrations before making any save format changes.

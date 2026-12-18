@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 
 # Levels are relative to the peak-normalized assets. Keep engines and UI in
 # the background, even when the effects control is turned all the way up.
-const TRIM = [-13,-13,-13,-13,-13,-14,-13,-13,-10,-15,-17,-17,-13,-16,-15,-16,-18,-14,-14,-15,-16,-15,-15]
+const TRIM = [-13,-13,-13,-13,-13,-14,-13,-13,-10,-15,-17,-17,-13,-16,-15,-16,-18,-14,-14,-15,-16,-15,-15,-15,-15,-15,-15]
 var silent_driver = DisplayServer.get_name()=="headless"
 var current = -1
 var effects = []

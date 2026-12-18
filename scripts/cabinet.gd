@@ -10,7 +10,7 @@ const ROAD = preload("res://art/road.png")
 const CARS = preload("res://art/cars.png")
 const BABIES = preload("res://art/babies.png")
 const PAINTS = preload("res://art/paints.png")
-const PAINT_NAMES = ["Garage","Mint","Ember"]
+const PAINT_NAMES = ["Garage","Mint","Ember","Pit Bots","Pit Devils"]
 const HERO = preload("res://art/heroes.png")
 const BLAST = preload("res://art/blast.png")
 const FONT = preload("res://art/font.ttf")
@@ -27,9 +27,11 @@ var hover = Vector2(-1,-1)
 var previous = ""
 
 func hero_sheet():
+	if p.paint>=3: return preload("res://art/crew.png")
 	return PAINTS if p.paint else HERO
 
 func hero_index():
+	if p.paint>=3: return (p.paint-3)*8
 	return (p.paint-1 if p.paint else p.outfit)*8
 
 func box(x,y,w,h,col):
@@ -170,14 +172,16 @@ func garage():
 	if index<4:
 		var at = Vector2(150+phase*48,196-sin(phase*PI)*82)
 		var slot = 1+int(clock/1.5)%6
-		var lab = p.gear & (1<<(slot-1))
+		var id = loadout(slot)
 		var frame = int(clock*7)%4
-		if lab:
+		if id>=15:
+			sprite(preload("res://art/boost.png"),id-15+4*(frame+(4 if p.midnight & (1<<(slot-1)) else 0)),16,16,at,1.4)
+		elif id>=9:
 			var costume = 4 if p.midnight & (1<<(slot-1)) else 0
 			sprite(preload("res://art/lab.png"),slot-1+6*(frame+costume),16,16,at,1.4)
 		else:
 			sprite(preload("res://art/actions.png"),slot+8*frame,16,16,at,1.4)
-		label(Powers.NAMES[slot-1] if lab else AMMO[slot],113,57,10,ICE,true)
+		label(Powers.NAMES[id-9] if id>=9 else AMMO[slot],113,57,10,ICE,true)
 		if phase>.74: sprite(BLAST,int((phase-.74)*28),64,64,at,.6+.11*p.up[2])
 	else:
 		for n in 5: box(38+34*n,221,30,5,ICE if n<p.up[index] else GREY)

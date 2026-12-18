@@ -3,7 +3,7 @@ extends "res://scripts/edition.gd"
 func street_menu():
 	heading("Street Wars")
 	var pads = Input.get_connected_joypads()
-	label("Stop wanted racers for +500 each",320,82,14,YELLOW,true)
+	label("Axel + Clutch   /   500 pts per rival",320,82,14,YELLOW,true)
 	label("Police barriers stun one rival. Civilians pass safely.",320,103,11,WHITE,true)
 	for i in 2:
 		var x = 55+i*277
@@ -47,7 +47,7 @@ func patrol_overlay(primary):
 		if car.get("wanted",false):
 			var pos = car.pos
 			box(pos.x-27,pos.y-44,54,13,INK)
-			label("Wanted",pos.x,pos.y-34,10,YELLOW,true)
+			label(DRIVERS[car.driver] if car.has("driver") else "Wanted",pos.x,pos.y-34,10,YELLOW,true)
 	if mode!=DUO: return
 	var dest = patrol.mark
 	var danger = civilian_risk(dest,0,.23)

@@ -62,3 +62,7 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 FAMILY_TOUR=1 FAMILY_CAMPAIGN=1 timeout 120 godot --headless --script tests/opening.gd 2>&1 | tee "$XDG_DATA_HOME/route.log"
 grep -q 'PASS tour' "$XDG_DATA_HOME/route.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/route.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/throttle.gd 2>&1 | tee "$XDG_DATA_HOME/throttle.log"
+grep -q 'THROTTLE: .* 0 failures' "$XDG_DATA_HOME/throttle.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/throttle.log" || exit 1

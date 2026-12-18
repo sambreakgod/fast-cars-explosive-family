@@ -1,8 +1,8 @@
 extends RefCounted
 
-const NAMES = ["Magnetic Maggie","Black Hole Barry","Disco Dave","Electric Eddie","Ice Ice Baby","Rambo Junior"]
-const HELP = ["Pulls rivals into one delayed blast","Swirls nearby rivals into a vortex","Makes rivals dance and lose speed","Arcs between nearby enemy cars","Freezes cars and leaves slick ice","Fires a salvo of homing rockets"]
-const COLORS = [Color("ff4980"),Color("bf79ff"),Color("ff84ce"),Color("ffe758"),Color("56faff"),Color("8cff5c")]
+const NAMES = ["Magnetic Maggie","Black Hole Barry","Disco Dave","Electric Eddie","Ice Ice Baby","Rambo Junior","Baby Shark Tank","Grand Theft Toddler","The Mother-in-Law","Tax Deduction"]
+const HELP = ["Pulls rivals into one delayed blast","Swirls nearby rivals into a vortex","Makes rivals dance and lose speed","Arcs between nearby enemy cars","Freezes cars and leaves slick ice","Fires a salvo of homing rockets","Deploys a tank that fires four shells","Steals a rival and rams another","Sends nearby rivals into reverse","Earns $8 extra per wreck in the chain"]
+const COLORS = [Color("ff4980"),Color("bf79ff"),Color("ff84ce"),Color("ffe758"),Color("56faff"),Color("8cff5c"),Color("55ffd8"),Color("ff7392"),Color("d8adff"),Color("ffd443")]
 const PERKS = ["Rapid fire","Wider blasts","Quick throws","Power surge"]
 var perk = [0,0,0,0]
 var minute = 0
@@ -49,8 +49,14 @@ func targets(g,center,reach,excluded):
 			found = car
 	return found
 
+static func tier_index(id):
+	return id-13 if id>=15 else id-9
+
 func deploy(g,pos,id):
-	var tier = g.p.lab_up[id-9]
+	var tier = g.p.lab_up[tier_index(id)]
+	if id>=15:
+		boost(g,pos,id)
+		return
 	var reach = g.radius(id)
 	var duration = [.44,1.25,2.6,.35,3.2,.48][id-9]
 	if id in [11,13]: duration+=tier*.45
@@ -77,11 +83,57 @@ func deploy(g,pos,id):
 				"time":.24+.08*n,"id":0,"stick":null,"jumps":0})
 	if seen.is_empty(): g.pop(pos,"No lock")
 
+func boost(g,pos,id):
+	var reach = g.radius(id)
+	if id==18:
+		g.impact(pos,id)
+		return
+	var field = {"pos":pos,"id":id,"life":0.0,"reach":reach,"duration":2.2,"fired":0}
+	if id==16:
+		var car = targets(g,pos,reach,g.cars.filter(func(c):return c.boss or c.get("hijacked",false)))
+		if car==null or car.boss:
+			g.burst(pos,14,id)
+			g.pop(pos,"No steal")
+			return
+		field.pos = car.pos
+		field.car = car
+		field.duration = .55
+		car.stun = .65
+		car.hijacked = true
+	elif id==17:
+		field.duration = 1.5
+		g.burst(pos,15,id)
+		for car in g.cars:
+			if g.hostile(car) and not car.boss and car.pos.distance_to(pos)<=reach:
+				car.reverse = g.age+field.duration
+	g.fields.append(field)
+
+func tick_boost(g,f):
+	if f.id==15 and f.fired<4 and f.life>=.52*f.fired:
+		var victim = targets(g,f.pos,f.reach,[])
+		if victim!=null:
+			f.fired+=1
+			g.sound.fx(12,1.22)
+			g.shots.append({"from":f.pos,"end":victim.pos,"lock":victim,"life":0.0,
+				"time":.18,"id":0,"stick":null,"jumps":0})
+	if f.id==16:
+		if not g.cars.has(f.car): return
+		var victim = targets(g,f.pos,f.reach,[f.car])
+		if victim!=null:
+			f.car.pos = f.pos.lerp(victim.pos,minf(1,f.life/f.duration))
+			f.car.y = f.car.pos.y
+			f.car.lane = clampf(2.5+(f.car.pos.x-320)/(41+.299*(f.car.y-78)),0,5)
+
 func tick(g,dt):
 	for f in g.fields.duplicate():
 		f.life+=dt
+		if f.id>=15: tick_boost(g,f)
 		if f.life>=f.duration:
 			g.fields.erase(f)
+			if f.id==15: g.burst(f.pos,15,15)
+			if f.id==16:
+				if g.cars.has(f.car): g.explode(f.car.pos,16)
+				else: g.burst(f.car.pos,14,16)
 			if f.id in [9,10]:
 				g.impact(f.pos,f.id)
 				if g.hp<=0: return

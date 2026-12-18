@@ -141,6 +141,7 @@ func transfer(action):
 				transfer_note = "Storage error. Restore failed."
 
 func trim(pose,pos,zoom,tint=Color.WHITE):
+	if p.paint>=3: return
 	for i in 3:
 		var part = p[STYLE[i]]
 		if part: sprite(TRIM,(i*2+part-1)*8+pose,80,86,pos,zoom,tint)
