@@ -9,6 +9,8 @@ const CITY = preload("res://art/cities.png")
 const ROAD = preload("res://art/road.png")
 const CARS = preload("res://art/cars.png")
 const BABIES = preload("res://art/babies.png")
+const PAINTS = preload("res://art/paints.png")
+const PAINT_NAMES = ["Garage","Mint","Ember"]
 const HERO = preload("res://art/heroes.png")
 const BLAST = preload("res://art/blast.png")
 const FONT = preload("res://art/font.ttf")
@@ -23,6 +25,12 @@ var cursor = 0
 var garage_from = "menu"
 var hover = Vector2(-1,-1)
 var previous = ""
+
+func hero_sheet():
+	return PAINTS if p.paint else HERO
+
+func hero_index():
+	return (p.paint-1 if p.paint else p.outfit)*8
 
 func box(x,y,w,h,col):
 	draw_rect(Rect2(x,y,w,h),col)
@@ -155,14 +163,14 @@ func garage():
 		box(24+i*8,234-i*3,185-16*i,2,Color("693254") if i%2 else Color("c34179"))
 	var index = clampi(cursor,0,6)
 	var phase = fmod(clock*(1+p.up[index]*.14),1.5)/1.5
-	sprite(HERO,p.outfit*8+(5+int(phase*3) if index<4 else int(clock*3)%2),80,86,Vector2(117,144),2.0)
+	sprite(hero_sheet(),hero_index()+(5+int(phase*3) if index<4 else int(clock*3)%2),80,86,Vector2(117,144),2.0)
 	if index<4:
 		var at = Vector2(150+phase*48,196-sin(phase*PI)*82)
 		sprite(BABIES,0,16,16,at,1.2)
 		if phase>.74: sprite(BLAST,int((phase-.74)*28),64,64,at,.6+.11*p.up[2])
 	else:
 		for n in 5: box(38+34*n,221,30,5,ICE if n<p.up[index] else GREY)
-	button("outfit",profile.SUITS[p.outfit],24,247,184,34)
+	button("outfit",PAINT_NAMES[p.paint] if p.paint else profile.SUITS[p.outfit],24,247,184,34)
 	var count = profile.suit_count()
 	label("Suit %d / %d"%[p.outfit+1,count],116,299,11,ICE,true)
 	label("Next at wave %d"%profile.GATES[count] if count<5 else "Secret / 100 stars" if count==5 else "Collect 5 bosses" if count==6 else "All suits unlocked",116,319,11,YELLOW,true)
@@ -178,7 +186,7 @@ func results():
 	box(0,0,640,150,Color("13062496"))
 	if screen=="win" or victory:
 		for side in [-1,1]:
-			sprite(HERO,p.outfit*8+5+int(clock*5)%3,80,86,Vector2(320+side*262,184+sin(clock*6)*5),1.28)
+			sprite(hero_sheet(),hero_index()+5+int(clock*5)%3,80,86,Vector2(320+side*262,184+sin(clock*6)*5),1.28)
 	if not p.lite:
 		for side in [-1,1]:
 			var t = fposmod(page_age+side*.21,1.2)

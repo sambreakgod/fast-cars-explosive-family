@@ -4,6 +4,27 @@ A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-200
 
 ![Title illustration](art/title.png)
 
+## Babygeddon · 1.3
+
+Open **Baby Lab** on the title screen. Choose a portrait and select **Equip** to replace that slot, or **Restore** to switch back. The cyan square marks equipped babies. Slots 1 and 8 stay fixed. Practice, Daily and Weekly always use the original kit. Previously saved profiles start with the original kit.
+
+| Slot | New baby | Effect |
+| --- | --- | --- |
+| 2 | Magnetic Maggie | Pulls enemies together for a blast after 0.44 seconds |
+| 3 | Black Hole Barry | Spins enemies inward for 1.25 seconds before detonating |
+| 4 | Disco Dave | Makes nearby rivals dance and slows their advance |
+| 5 | Electric Eddie | Jumps between nearby rivals with a chain of electrical blasts |
+| 6 | Ice Ice Baby | Freezes cars and makes them slide into another lane |
+| 7 | Rambo Junior | Launches a salvo of homing rockets at separate targets |
+
+Each upgrade adds eight pixels of reach. Disco and ice upgrades extend the effect. Eddie and Junior gain another target per tier. The three tiers cost 75, 150 and 225 coins per baby. Watch for civilians near secondary targets and delayed explosions.
+
+**Firing range** gives you all six new babies with unlimited ammo. Choose a portrait before entering to select your starting weapon. Use Pause → Baby Lab to leave. Practice kills, coins and achievements stay in a temporary profile.
+
+**Survival** starts one continuous run with a single city defence meter. No repairs or wave breaks. A random perk and extra ammunition arrive every minute. Bosses arrive every three minutes. Repair crates become turbo boosts. Pause stops the run timer. Best time and score persist, but the current run ends when you quit. Survive one minute for the first three Midnight costumes and three minutes for the other three. Select the suit button in Baby Lab to switch each one.
+
+**High Scores → Career** shows records and three new medals. Wreck five enemies in one blast for Pileup Pro. Fire all six new weapons outside the range to earn Full House and the Mint outfit. Ten boss wins unlock Boss Breaker and Ember. Cycle unlocked looks with the Career suit button. Boss wins, largest pileup and lab launches start tracking in 1.3. Existing lifetime kills, coins earned and bullseyes carry over.
+
 ## Maximum Carnage · 1.2
 
 Choose **Maximum Carnage** on the title screen. Each duel starts with full health. Clear the boss and any surviving escorts to earn the first-win bonus of 100 coins. The three initial wins reveal Karen in a Caravan. Wins and the best duel score are saved separately from Story.
