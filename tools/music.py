@@ -138,15 +138,15 @@ def compose(index, session):
                     riff = np.sin(phase+.8*np.sin(phase*3))*envelope(t,.003,15)
                 add(offset+beat,.115*riff,(-1)**j*.38)
                 add(offset+beat+2,.037*riff,(-1)**(j+1)*.43)
-        if index in (9,10) and bar%4!=0:
-            for j, beat in enumerate([1,4,6,9,12] if index==9 else [0,3,5,8,11]):
+        if index in (9,10,13) and bar%4!=0:
+            for j, beat in enumerate([1,4,6,9,12] if index in (9,13) else [0,3,5,8,11]):
                 t = time(.6)
                 phase = tau*hz(tonic+root+12+motif[j])*t
-                lead = np.sin(phase+.6*np.sin(phase*2)) if index==9 else np.sin(phase-.8*np.exp(-t*16))+.3*np.sin(2*phase)
+                lead = np.sin(phase+.6*np.sin(phase*2)) if index in (9,13) else np.sin(phase-.8*np.exp(-t*16))+.3*np.sin(2*phase)
                 hit = .14*lead*envelope(t,.003,8)
                 add(offset+beat,hit,.33)
                 add(offset+beat+2,.3*hit,-.36)
-        if index in (8,11,12) and not breakdown:
+        if index in (8,11,12,14) and not breakdown:
             # Double-tracked muted fifths with a longer turnaround.
             for beat in [0,3,6,7,10,13]:
                 for side in [-1,1]:

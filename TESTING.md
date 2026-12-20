@@ -1,3 +1,10 @@
+# Arcade Definitive Edition checks
+
+- Run tools/web.sh. The 22 extra checks cover save compatibility, slot bonuses, guard, late civilian spawns, grades, scorecard resets, co-op, cosmetic codes and prices.
+- Serve build/web on 127.0.0.1 port 3000. Run python tests/browser.py and python tests/browser_audio.py --street. Serve build/itch on 127.0.0.1 port 3001 after running tools/package.sh. Run python tests/definitive.py for embedded play.
+- On hardware, compare reduced effects, shape cues and large targets. Try mixed gamepad and touchscreen play with Touch guard enabled. Check civilian warnings at every weapon range and confirm the app pauses on disconnect.
+- Install and uninstall the unsigned Windows build in a clean standard user account. Check the Start menu, gamepad control, existing saves and update behaviour. Test the APK on an Android phone, repeat on mobile Safari, and check the signing certificate before production distribution.
+
 # Full Throttle checks
 
 - Run tools/web.sh for the full suite, including tests/throttle.gd, save migration, four weapons, rematches, prestige and 13 music loops.
