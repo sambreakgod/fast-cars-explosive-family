@@ -52,6 +52,10 @@ The Boost bank adds four weapons. Two returning rivals, two unlockable crews, St
 
 Run statistics, D through S+ grades, an interactive supply choice, optional touch guard, shape cues, new engine and music variations, a per-user installer and an embedded web package are ready for hardware review. Verify final production signing with the publisher's certificate.
 
+## 1.7 · Showroom Showdown
+
+Three sprint courses, campaign bonus stages, Derby, custom builds, contracts, crew progression and boss rematches are playable. Check the first automated release draft and compare sprint completion rates on touchscreens and gamepads.
+
 ## Playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.

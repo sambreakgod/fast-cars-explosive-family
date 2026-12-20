@@ -4,6 +4,23 @@ A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-200
 
 ![Title illustration](art/title.png)
 
+## Showroom Showdown · 1.7
+
+Choose **Arcade → Showroom / Race** or open **Showroom** at the top of the main Garage. Boy Racer is always available. Destroy a standard rival or a boss on the freeway to drive its model. The 15-car roster uses your existing trophy collection. Browse with Prev and Next. Each owned car keeps its own paint, wing, rims and underglow. Race settings are cosmetic and free.
+
+- **Sprint** has a 32-second limit. Cycle between Sunset Strip (1,200 m), Midnight Mile (1,280 m) and Hell Run (1,350 m). The last two need some nitro. Beat the clock to earn 60 extra coins and unlock legendary gold paint for a third of the cars. Win all three to unlock every gold variant.
+- **Bonus sprint** appears on Story and World Tour results after every boss wave. Return to Results from the race pause or podium screen to continue with your original score, defence and checkpoint.
+- **Derby** is endless. Survive increasingly dense traffic and ram rivals with NOS. Passing a rival earns one coin, smashing one earns five, up to 180 per run. Blue lightning pickups add 40 fuel. A crash costs one hit point and slows you down.
+- **Steer** with A/D, left/right, left stick, D-pad or by dragging across the road. Acceleration is automatic. Space, controller A or the yellow NOS button spends 50 fuel to boost and ram for 1.45 seconds. Escape, Start or the pause icon pauses. Finish a run for rewards. Quitting mid-race forfeits that run.
+
+**Rewards** offers 50 daily coins and a 175-coin weekly contract. Resets use UTC midnight and Monday. Claim them locally, once per period. Race XP raises the driver rank at 100, 300 and 750 XP. Select Michelle for an extra hit point at 100 XP or Junior for faster NOS recovery at 300 XP. Beat each collected boss in a harder rematch with extra armour, faster attack cycles and escort cars for a first-win bonus of 125 coins. Story and Endless can also surprise you with extra pursuit traffic, a repair or a turbo drop after wave three.
+
+Earn Finish Line for winning a sprint, Scrap King for surviving 30 seconds in Derby, Golden Keys for all three courses and Vengeance for a boss rematch victory. High scores shows the original eight achievements. Career and Rewards show the additional medals.
+
+### Release downloads
+
+The Showroom downloads workflow runs when project.godot changes on main or when dispatched on main. It packages web, itch, portable Windows, per-user installer, source and checksums, uploads a workflow artifact and creates an unpublished draft for the version in project.godot. It refuses to replace a published release or update a draft from a different commit. Production signing remains a publisher step. Test APKs are excluded. Use tools/web.sh, tools/windows.sh, tools/package.sh --desktop-web and tools/downloads.sh to reproduce from a clean checkout with NSIS 3 installed. For the staged preview use tools/showroom_reel.sh with a display and FFmpeg.
+
 ## Arcade Definitive Edition · 1.6
 
 - In the Story opening, Michelle offers one extra delivery in slot 3 or 5. Choose either or continue without it. Replays in the theatre never grant supplies.

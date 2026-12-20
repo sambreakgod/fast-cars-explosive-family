@@ -13,6 +13,7 @@ func run():
 	root.add_child(game)
 	game.set_process(false)
 	seed(2002)
+	game.event_rng.seed = 1700
 	var extended = OS.get_environment("FAMILY_CAMPAIGN")=="1"
 	var tour = OS.get_environment("FAMILY_TOUR")=="1"
 	if extended: game.p.up.fill(3)

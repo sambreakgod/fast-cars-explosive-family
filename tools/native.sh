@@ -7,12 +7,7 @@ sdk=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | t
 test -x "$sdk"
 mkdir -p build/windows build/android
 touch build/.gdignore
-godot --headless --export-release Windows build/windows/FastCars.exe
-test -s build/windows/FastCars.pck
-test -s build/windows/FastCars.exe
-cp README.md GODOT-LICENSE.txt GODOT-COPYRIGHT.txt ASSETS.md art/OFL.txt build/windows/
-(cd build/windows && zip -q -FS ../FastCars-Windows-x64.zip FastCars.exe FastCars.pck *.txt *.md)
-unzip -tq build/FastCars-Windows-x64.zip
+tools/windows.sh
 godot --headless --export-release Android build/android/unsigned.apk
 # Private local test key only. Never include the signing key in downloads.
 keys="${XDG_DATA_HOME:-$HOME/.local/share}/family-test-signing"

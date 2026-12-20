@@ -37,5 +37,6 @@ digest = sha256(code.encode())
 for name in files:
     digest.update(name.encode())
     digest.update((out / name).read_bytes())
-worker.write_text("const assets = " + json.dumps(files) + ";\nconst version = '" +
+runtime = sha256((out / "index.wasm").read_bytes()).hexdigest()
+worker.write_text("const engineId = " + json.dumps(runtime) + ";\nconst assets = " + json.dumps(files) + ";\nconst version = '" +
                   digest.hexdigest()[:20] + "';\n" + code)

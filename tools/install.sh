@@ -16,7 +16,7 @@ fi
 if ! echo "33a52b6d9b1ce32d3683caaa3ea4b997a3f84c76a92a2e4a98a115b46da55d887854c9ef49bbf3b45b9629938110837978132c3a8cda26d278eb020bd6a9b8ea  $templates/web_nothreads_release.zip" | sha512sum -c --status -; then
     curl -fLsS --retry 3 "${base}_export_templates.tpz" -o "$cache/templates.tpz"
     echo "ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079  $cache/templates.tpz" | sha512sum -c -
-    unzip -ojq "$cache/templates.tpz" 'templates/web_nothreads_*.zip' -d "$templates"
+    unzip -ojq "$cache/templates.tpz" 'templates/web_nothreads_*.zip' 'templates/windows_release_x86_64*.exe' -d "$templates"
     unlink "$cache/templates.tpz"
 fi
 godot --version
