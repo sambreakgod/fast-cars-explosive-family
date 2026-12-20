@@ -1,7 +1,13 @@
 extends Node2D
 
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
-const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range","World Tour"]
+const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range","World Tour","Rematch"]
+const REMATCH = 16
+const Circuit = preload("res://scripts/circuit.gd")
+var race = Circuit.new()
+var rematch = 0
+var wild_event = -1
+var event_rng = RandomNumberGenerator.new()
 const TOUR = 15
 const Scorecard = preload("res://scripts/scorecard.gd")
 var card = Scorecard.new()
@@ -255,12 +261,14 @@ var save_timer = 0.0
 
 func _ready():
 	profile.load_save()
+	event_rng.randomize()
 	profile.unlocked.connect(notify_unlock)
 	p = profile.data
 	sound.configure(p)
 	Input.joy_connection_changed.connect(pad_connection)
 
 func pad_connection(device,connected):
+	if not connected and screen=="race" and device==race.pad_id: change("pit")
 	if mode==DUO and device in [patrol.driver,patrol.gunner] and not connected:
 		patrol.reset_inputs()
 		if screen=="drive": change("pause")
@@ -272,12 +280,16 @@ func pad_connection(device,connected):
 		if screen=="drive": change("pause")
 
 func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and screen=="race": change("pit")
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and screen == "drive":
 		change("pause")
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and p != null:
 		profile.save()
 
 func change(page):
+	if page=="pit":
+		race.finger = -1
+		race.pad = 0
 	if page in ["menu","lab"]: restore_player()
 	if page=="drive" and mode==DUO:
 		patrol.seats(Input.get_connected_joypads())
@@ -342,6 +354,7 @@ func start(index,selected=0):
 		roster.seed = hash("Family"+str(p.daily_day))
 		wave = 4+10*(p.daily_day%5)
 	if mode==RUSH: wave = 5
+	if mode==REMATCH: wave = 5+rematch*10
 	if mode==SECRET: wave = 50
 	if mode==ARENA: wave = 5+titan*10
 	if mode==WEEKLY:
@@ -357,6 +370,7 @@ func start(index,selected=0):
 
 func begin_wave():
 	card.begin()
+	wild_event = event_rng.randi_range(0,2) if mode in [0,1] and wave>=4 and wave%5!=0 else -1
 	change("drive")
 	patrol.begin()
 	fields.clear()
@@ -425,7 +439,7 @@ func begin_wave():
 		scheduled = 30+area*2
 	elif mode==WEEKLY:
 		scheduled = 32+area*2
-	elif mode in [RUSH,SECRET,ARENA]:
+	elif mode in [RUSH,SECRET,ARENA,REMATCH]:
 		scheduled = 0
 	else:
 		scheduled = roundi(scheduled*[.80,1.0,1.20][p.difficulty])
@@ -459,7 +473,7 @@ func begin_wave():
 		lesson = 0
 		lesson_setup()
 		return
-	if mode in [RUSH,SECRET,ARENA]:
+	if mode in [RUSH,SECRET,ARENA,REMATCH]:
 		next_civ = INF
 		next_walk = INF
 		age = 4.9
@@ -533,6 +547,7 @@ func best_score():
 	if mode==SECRET: return p.phantom_best
 	if mode==TRAIN: return 0
 	if mode==WEEKLY: return p.weekly_best
+	if mode==REMATCH: return p.duel_best
 	if mode==RUSH: return p.rush_best
 	return p.daily_best if mode==DAILY else p.scores[mode]
 
@@ -544,6 +559,7 @@ func points(n):
 	elif mode==ARENA: p.arena_best = maxi(score,p.arena_best)
 	elif street(): p.street_best[mode-PURSUIT] = maxi(score,best_score())
 	elif mode==SECRET: p.phantom_best = maxi(score,p.phantom_best)
+	elif mode==REMATCH: p.duel_best = maxi(score,p.duel_best)
 	elif mode==RUSH: p.rush_best = maxi(p.rush_best,score)
 	elif mode==WEEKLY: p.weekly_best = maxi(p.weekly_best,score)
 	elif mode==DAILY: p.daily_best = maxi(score,p.daily_best)
@@ -705,6 +721,11 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 			quote_time = 3.5
 		announce(KINGS[tour_city()] if mode==TOUR else TITANS[titan] if mode==ARENA else "Phantom" if variant==5 else "Boss  /  "+BOSS[kind-10])
 		if mode!=TOUR: say(2,1)
+		if mode==REMATCH:
+			c.hp+=6
+			c.maxhp = c.hp
+			c.action = 2.2
+			c.speed*=1.12
 		if mode==RUSH:
 			c.action = 2.6
 			quote = BOSS[area]+" > "+["Catch me!","Meet my crew.","Steel beats nappies.","Family convoy!","I own this road."][area]
@@ -855,7 +876,7 @@ func boss_move(c,dt):
 	if c.has("return_lane") and c.boost<.72:
 		c.goal = c.return_lane
 		c.erase("return_lane")
-	c.action-=dt
+	c.action-=dt*(1.22 if mode==REMATCH else 1.0)
 	if c.action<=1.5 and c.warn==0:
 		c.warn = 1
 		var alternate = (c.turns+phase)%2
@@ -863,6 +884,7 @@ func boss_move(c,dt):
 		if phase==2 and c.turns>0:
 			c.attack = 11+c.kind-10
 		if c.variant==5: c.attack = [12,11,14,15][c.turns%4]
+		if mode==REMATCH and c.turns%2==0: c.attack = 11+c.kind-10
 		if mode==ARENA: c.attack = 16+titan
 		boss_warning = ATTACKS[c.attack]+"!"
 		sound.fx(14)
@@ -871,6 +893,7 @@ func boss_move(c,dt):
 	c.turns+=1
 	boss_warning = ""
 	c.action = 5.2-phase*.7
+	if mode==REMATCH: spawn(4,0 if c.lane>=2.5 else 5,91)
 	match c.attack:
 		16:
 			c.goal = 5 if c.lane<2.5 else 0
@@ -1146,7 +1169,7 @@ func explode(pos,id,rescue=true,bridge=false):
 				continue
 			if id==7 and c.boss: continue
 			var dealt = 100 if id==7 or (id==16 and chain==0 and not c.boss) else damage
-			if c.boss and mode in [RUSH,ARENA] and chain==0 and c.warn and dist<16:
+			if c.boss and mode in [RUSH,ARENA,REMATCH] and chain==0 and c.warn and dist<16:
 				dealt+=2
 				pop(c.pos-Vector2(0,20),"Counter!")
 				if c.hp<=dealt: rush_break = true
@@ -1282,6 +1305,12 @@ func finish_wave():
 		if not p.phantom:
 			p.phantom = true
 			profile.earn(200)
+	if mode==REMATCH:
+		victory = true
+		if not p.revenge & (1<<rematch):
+			p.revenge |= 1<<rematch
+			profile.earn(125)
+			profile.award(14)
 	if mode==RUSH and wave==45:
 		victory = true
 		profile.earn(100)
@@ -1337,11 +1366,16 @@ func _process(dt):
 	boot = maxf(0,boot-dt)
 	if screen=="menu": idle+=dt
 	page_age+=dt
-	if not notices.is_empty() and screen in ["drive","clear","win","missions"] and knockout<=0 and intro<=0:
+	if not notices.is_empty() and screen in ["drive","clear","win","missions","podium"] and knockout<=0 and intro<=0:
 		notice_time-=dt
 		if notice_time<=0:
 			notices.pop_front()
 			notice_time = 2.3
+	if screen in ["race","pit"]:
+		sound.music(14 if race.derby else [13,8,11][race.track],dt,screen=="pit")
+		if screen=="race": race.tick(self,minf(dt,.06))
+		queue_redraw()
+		return
 	var paused = (screen=="report" and card.origin=="pause") or screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
 	var track = 7 if frenzy>0 else 6 if (boss_car!=null if mode==SURVIVAL else wave%5==0) else 8 if street() else area+1
@@ -1399,6 +1433,12 @@ func _process(dt):
 	walk_time = walk_time+dt if abs(tin-last_tin)>.1 else 0
 	last_tin = tin
 	update_extras(dt)
+	if wild_event>=0 and age>=21 and not ending:
+		announce(["Pit crew / Repair drop","Hot pursuit / Two speedsters","Nitro delivery / Grab it!"][wild_event])
+		if wild_event==1:
+			for edge in [0,5]: spawn(4,edge)
+		else: add_drop(Vector2(320,120),int(wild_event==2))
+		wild_event = -1
 	if mode==TOUR: tour_events()
 	if mode==SURVIVAL: powers.survival(self)
 	if mode==RANGE_MODE and age>=powers.incoming:

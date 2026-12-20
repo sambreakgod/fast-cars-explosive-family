@@ -11,7 +11,8 @@ func arcade():
 		var y = 78+(i/2)*44
 		button(CABINET_IDS[i],CABINET_NAMES[i],x,y,283,38)
 		box(x+269,y+9,3,19,INK if cursor==i else ICE if i%2 else PINK)
-	button("menu","Back",210,308,220,37)
+	button("showroom","Showroom / Race",33,308,280,39)
+	button("menu","Back",322,308,279,39)
 
 func tour_menu():
 	heading("World Tour")

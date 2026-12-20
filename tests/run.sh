@@ -70,3 +70,7 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/definitive.gd 2>&1 | tee "$XDG_DATA_HOME/definitive.log"
 grep -q 'EDITION: .* 0 failures' "$XDG_DATA_HOME/definitive.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/definitive.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 90 godot --headless --script tests/showroom.gd 2>&1 | tee "$XDG_DATA_HOME/showroom.log"
+grep -q 'SHOWROOM: .* 0 failures' "$XDG_DATA_HOME/showroom.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/showroom.log" || exit 1

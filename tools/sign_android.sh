@@ -19,4 +19,4 @@ actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}' "$stage/certi
 expected=$(printf %s "$ANDROID_CERT_SHA256" | tr -d ':' | tr A-F a-f)
 [[ -n "$actual" && "$actual" == "$expected" ]] || { echo 'Unexpected signing certificate' >&2; exit 1; }
 "$(dirname "$sdk")/zipalign" -c -P 16 4 "$stage/signed.apk"
-mv "$stage/signed.apk" build/FastCars-1.6.0-Android-release.apk
+mv "$stage/signed.apk" build/FastCars-1.7.0-Android-release.apk

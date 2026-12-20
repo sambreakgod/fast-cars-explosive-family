@@ -1,4 +1,4 @@
-extends "res://scripts/forever.gd"
+extends "res://scripts/showroom.gd"
 
 const LEVELS = ["music_level","fx_level","voice_level"]
 
@@ -25,13 +25,17 @@ func title_screen():
 	button("garage","Garage",14,240,234,36)
 	button("settings","Settings",11,281,234,36)
 	draw_line(Vector2(14,326),Vector2(225,326),PINK,2)
-	label("1.6   /   Definitive Edition",16,345,11,ICE)
+	label("1.7   /   Showroom Showdown",16,345,11,ICE)
 	box(448,317,183,31,Color("0b0626de"))
 	label("$ %06d"%p.coins,540,338,13,YELLOW,true)
 
 func menus():
 	match screen:
 		"menu": title_screen()
+		"showroom": showroom()
+		"paddock": paddock()
+		"race": motorway()
+		"pit","podium": race_summary()
 		"arcade": arcade()
 		"tour": tour_menu()
 		"theatre": theatre()
@@ -84,7 +88,7 @@ func menus():
 			for i in 5:
 				label(MODES[i],125,88+i*19,14)
 				label("%09d"%p.scores[i],396,88+i*19,14,YELLOW)
-			label("Achievements    %d/11"%p.awards.size(),320,202,16,ICE,true)
+			label("Achievements    %d/15"%p.awards.size(),320,202,16,ICE,true)
 			for i in 8:
 				var name_ = profile.TITLES[i]
 				label(name_,174+290*(i%2),230+19*(i/2),12,YELLOW if name_ in p.awards else GREY,true)
@@ -141,6 +145,7 @@ func menus():
 
 func select(id):
 	if screen!="mixer": sound.fx(13)
+	if race_select(id): return
 	cursor = 0
 	if id.begins_with("less") or id.begins_with("more"):
 		var i = int(id.right(1))
@@ -323,10 +328,6 @@ func select(id):
 				profile.save()
 			_: change(id)
 
-func toggle_fullscreen():
-	var windowed = DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_WINDOWED
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if windowed else DisplayServer.WINDOW_MODE_WINDOWED)
-
 func pointer(pos,index,pressed,is_touch):
 	if not pressed:
 		if index==held: held = -1
@@ -359,6 +360,9 @@ func pointer(pos,index,pressed,is_touch):
 		fire()
 
 func _input(event):
+	if screen=="race":
+		race_input(event)
+		return
 	var pad = event is InputEventJoypadButton or event is InputEventJoypadMotion
 	if screen=="menu" and (not event is InputEventJoypadMotion or absf(event.axis_value)>.35):
 		var wake = idle>=24
@@ -390,6 +394,9 @@ func _input(event):
 			elif screen=="pause": change("drive")
 			elif screen=="highlight": change(reel.origin)
 			elif screen=="report": change(card.origin)
+			elif screen=="pit": change("race")
+			elif screen=="podium": change(race.origin)
+			elif screen=="paddock": change("showroom")
 			elif screen=="career": change("scores")
 			elif screen in ["controls","backup","padhelp"]: change("settings")
 			elif screen=="wardrobe": change("garage")
@@ -545,7 +552,7 @@ func vehicle(c):
 		else: draw_arc(marker,5,0,TAU,14,WHITE,3)
 	if c.shield: draw_arc(pos,24*z,0,PI,16,ICE,3)
 	if c.stun>0: label("ZZZ",pos.x,pos.y,12,ICE,true)
-	if c.warn and mode in [RUSH,ARENA]: draw_arc(c.pos,15,0,TAU,16,ICE if c.action<.48 else YELLOW,2)
+	if c.warn and mode in [RUSH,ARENA,REMATCH]: draw_arc(c.pos,15,0,TAU,16,ICE if c.action<.48 else YELLOW,2)
 	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
 
 func effects_draw():
@@ -626,7 +633,7 @@ func hud():
 	elif turbo>0: label("Rapid fire   %.1f sec"%turbo,165,301,11,ICE)
 	elif mode==4 and fmod(age,12)>7: label("Warning! Aim drift",165,301,11,PINK)
 	elif quote_time>0: label(quote,154,301,10,ICE)
-	elif mode in [RUSH,ARENA]: label("Hit yellow for damage / cyan to cancel",172,301,10,ICE)
+	elif mode in [RUSH,ARENA,REMATCH]: label("Hit yellow for damage / cyan to cancel",172,301,10,ICE)
 	else: label("Red arrow = hostile   /   SAFE = protect",174,301,10,ICE)
 	for i in 8:
 		var x = 8+60*i
@@ -837,11 +844,11 @@ func _draw():
 		marquee_demo()
 		return
 	if screen in ["drive","pause","lost"]: freeway()
-	elif screen not in ["menu","win","clear","garage","map","comic"]:
+	elif screen not in ["menu","win","clear","garage","map","comic","race","showroom"]:
 		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	if screen!="drive": menus()
-	if not notices.is_empty() and screen in ["drive","clear","win","missions"] and intro<=0 and knockout<=0:
-		var y = 272 if screen=="drive" else 83 if screen=="missions" else 110
+	if not notices.is_empty() and screen in ["drive","clear","win","missions","podium"] and intro<=0 and knockout<=0:
+		var y = 65 if screen=="podium" else 272 if screen=="drive" else 83 if screen=="missions" else 110
 		ribbon("Unlocked  /  "+notices[0],320,y,11,YELLOW)
 	if page_age<.16 and not p.lite and screen not in ["pause","drive","lost"]:
 		var edge = 780*page_age/.16

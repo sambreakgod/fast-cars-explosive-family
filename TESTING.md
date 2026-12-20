@@ -1,3 +1,10 @@
+# Showroom Showdown checks
+
+- Run tools/web.sh. The 28 new checks include 1.6 migration, per-car parts, model locks, movement, three complete timed runs, a forced collision, Derby settlement, rank abilities, rematches, daily and weekly payouts, events and bonus return.
+- Serve build/web on port 3000. Run python tests/showroom.py and python tests/browser.py. Check the keyboard and touch routes into racing and back. On hardware check gamepad disconnect, drag and boost together, and three successive track changes.
+- Finish a campaign boss and start a bonus sprint. Return from both the podium and the pit screen. Check the next wave, campaign score, ammo, health and purchased upgrades. Confirm only the racing rewards changed.
+- Inspect the release artifact checksums and draft from the main-branch workflow. Confirm the draft stays unpublished and excludes test signing credentials and APKs. Test the installer and phone before release.
+
 # Arcade Definitive Edition checks
 
 - Run tools/web.sh. The 22 extra checks cover save compatibility, slot bonuses, guard, late civilian spawns, grades, scorecard resets, co-op, cosmetic codes and prices.

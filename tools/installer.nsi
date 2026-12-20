@@ -1,15 +1,15 @@
 Unicode True
 Name "Fast Cars Explosive Family"
-OutFile "../build/FastCars-1.6.0-Setup.exe"
+OutFile "../build/FastCars-1.7.0-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\BreakGod\FastCars"
 SetCompressor /SOLID lzma
-VIProductVersion "1.6.0.0"
+VIProductVersion "1.7.0.0"
 VIAddVersionKey "ProductName" "Fast Cars Explosive Family"
 VIAddVersionKey "CompanyName" "BreakGod Studios"
 VIAddVersionKey "LegalCopyright" "BreakGod Studios"
-VIAddVersionKey "FileDescription" "Arcade Definitive Edition Setup"
-VIAddVersionKey "FileVersion" "1.6.0"
+VIAddVersionKey "FileDescription" "Showroom Showdown Setup"
+VIAddVersionKey "FileVersion" "1.7.0"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BreakGodFastCars"
 Page instfiles
 UninstPage uninstConfirm
@@ -26,7 +26,7 @@ Section
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Fast Cars Explosive Family.lnk" "$INSTDIR\FastCars.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Fast Cars Explosive Family"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.6.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.7.0"
   WriteRegStr HKCU "${KEY}" "Publisher" "BreakGod Studios"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\FastCars.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

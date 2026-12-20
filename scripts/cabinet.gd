@@ -147,7 +147,7 @@ func garage():
 	draw_texture_rect_region(CITY,Rect2(0,0,640,170),Rect2(680*area+20,0,640,170))
 	box(0,0,640,170,Color("0c082486"))
 	box(0,0,640,40,INK)
-	label("Family Garage",20,28,20,YELLOW)
+	label("Garage",15,27,17,YELLOW)
 	label("$%d"%p.coins,504,27,15,ICE)
 	for i in 7:
 		var tier = p.up[i]
@@ -192,6 +192,7 @@ func garage():
 	var hints = ["Throw damage","Shots per sec","Blast size","Flight speed","Ammo slots","Charge rate","Defence"][index]
 	label(garage_note if clock<note_timer else hints+"   %d / 5"%p.up[index],235,322,10,ICE)
 	button("collection","Collection",302,4,183,34)
+	if garage_from=="menu": button("showroom","Showroom",119,4,176,34)
 	button("wardrobe","Style",23,325,184,31)
 	button(garage_from,"Back",481,302,137,34)
 
@@ -213,6 +214,7 @@ func results():
 		box(x,y,2,4,[PINK,ICE,YELLOW][i%3])
 	var title = "Wave %02d clear!"%wave
 	if screen=="win": title = "Humanity wins!"
+	elif mode==REMATCH: title = "Rematch won!"
 	elif mode==ARENA: title = "Titan down!"
 	elif mode==DAILY: title = "Daily / "+MEDALS[rating]
 	elif mode==SECRET: title = "Phantom down!"
@@ -239,6 +241,7 @@ func results():
 	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
 	if not reel.clip.is_empty(): button("watch","Replay",470,62,146,37)
 	button("report","Run stats",24,62,150,37)
+	if mode in [0,TOUR] and wave%5==0: button("bonus_race","Sprint",6,202,109,40)
 	var grade = card.grade(true)
 	box(34,125,68,57,INK)
 	label("GRADE",68,141,10,ICE,true)
@@ -247,6 +250,8 @@ func results():
 		button("tour","World Tour",41,302,180,36)
 	elif mode==ARENA:
 		button("arena","Rivals",41,302,180,36)
+	elif mode==REMATCH:
+		button("paddock","Rematches",41,302,180,36)
 	elif mode in [DAILY,WEEKLY,SECRET] or (mode==RUSH and victory):
 		button("retry","Retry",41,302,180,36)
 	elif screen=="win" or replay:
