@@ -1,0 +1,61 @@
+extends SceneTree
+
+func _initialize():
+	call_deferred("run")
+
+func run():
+	if OS.get_environment("FAMILY_TEST")!="isolated" or not OS.get_user_data_dir().contains("family-test"):
+		quit(2)
+		return
+	var g = load("res://game.tscn").instantiate()
+	root.add_child(g)
+	g.set_process(false)
+	g.select("settings")
+	g.select("feedback")
+	assert(g.screen=="feedback" and not g.beta.overlay)
+	g.select("meter")
+	assert(g.beta.overlay and g.beta.context=="Settings")
+	g.select("beta_back")
+	assert(g.screen=="settings")
+	g.start(0)
+	for n in 51: g.beta.sample(true,10000+20000*n)
+	assert(g.beta.timing=="50 FPS / 20.0 ms max")
+	g.change("pause")
+	g.select("feedback")
+	g._process(1.0)
+	assert(g.age==0 and g.beta.draft(true).contains("Story / Wave 01"))
+	assert(g.beta.url(true).contains("Steps%20to%20reproduce"))
+	assert(g.beta.url(false).contains("First%20confusing"))
+	assert(not g.beta.draft(false).contains("FCE1."))
+	var key = InputEventKey.new()
+	key.keycode = KEY_ESCAPE
+	key.pressed = true
+	g._input(key)
+	assert(g.screen=="pause")
+	g.select("resume")
+	g._process(.02)
+	assert(g.age>0 and not g.beta.timing.is_empty())
+	g.select("showroom")
+	g.select("derby")
+	g.change("pit")
+	g.select("feedback")
+	g._process(.5)
+	assert(g.beta.context=="Derby" and g.beta.timing=="" and g.race.elapsed==0)
+	g.select("beta_back")
+	assert(g.screen=="pit")
+	g.select("continue_race")
+	assert(g.screen=="race")
+	g.p.coins = 321
+	assert(g.profile.save())
+	var temp = FileAccess.open(g.profile.PATH+".tmp",FileAccess.WRITE)
+	temp.store_string("{")
+	temp.close()
+	var fresh = g.profile.get_script().new()
+	fresh.load_save()
+	assert(fresh.data.coins==321)
+	g.p.coins+=1
+	assert(g.profile.save() and not FileAccess.file_exists(g.profile.PATH+".tmp"))
+	fresh.load_save()
+	assert(fresh.data.coins==322)
+	print("PASS beta feedback, frame samples, pause, pit, interrupted save")
+	quit()

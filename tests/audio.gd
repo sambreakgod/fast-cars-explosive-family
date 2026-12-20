@@ -19,6 +19,11 @@ func run():
 	game.start(0)
 	sound.music(1,.5)
 	assert(sound.alternate.playing)
+	for n in 4:
+		sound.last_played.clear()
+		sound.fx(8)
+	assert(sound.pool.filter(func(v): return v.playing).size()==2)
+	assert(sound.pool[1].volume_db<sound.pool[0].volume_db)
 	game.change("pause")
 	game.select("mixer")
 	assert(game.mixer_from=="pause")

@@ -56,6 +56,7 @@ func race_select(id):
 			preview_car = p.ride
 			race.origin = screen
 			race.track = (wave/5-1)%3
+			beta.reset_sample()
 			race.reset(p,false)
 			change("race")
 			sound.fx(27)
@@ -65,6 +66,7 @@ func race_select(id):
 				pit_message("Wreck this model first")
 				return true
 			if id!="race_retry": race.origin = "showroom"
+			beta.reset_sample()
 			race.reset(p,race.derby if id=="race_retry" else id=="derby")
 			change("race")
 			sound.fx(27)
@@ -171,6 +173,7 @@ func race_summary():
 	if pit: button("continue_race","Resume",24,290,188,45)
 	button("race_retry","Retry",224 if pit else 112,290,188,45)
 	button("race_done","Showroom" if race.origin=="showroom" else "Results",424 if pit else 332,290,193,45)
+	if pit: button("feedback","Feedback",420,106,186,39)
 
 func race_input(e):
 	if e is InputEventKey and e.pressed and not e.echo:

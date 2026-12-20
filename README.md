@@ -4,6 +4,12 @@ A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-200
 
 ![Title illustration](art/title.png)
 
+## Beta Ready · 1.8
+
+See the [playtest guide, feedback questions and troubleshooting](BETA.md). **Learn to play** is on the title screen. **Feedback** in Settings or either pause menu offers a live frame counter, bug reports and a survey. GitHub drafts contain the displayed diagnostics. Download or copy both forms locally for private feedback.
+
+The save format is unchanged. Writes now finish in a temporary file before replacing the previous save. Large chains limit overlapping debris and score labels. Repeated sounds have lower levels, more spacing and subtle pitch variation.
+
 ## Showroom Showdown · 1.7
 
 Choose **Arcade → Showroom / Race** or open **Showroom** at the top of the main Garage. Boy Racer is always available. Destroy a standard rival or a boss on the freeway to drive its model. The 15-car roster uses your existing trophy collection. Browse with Prev and Next. Each owned car keeps its own paint, wing, rims and underglow. Race settings are cosmetic and free.

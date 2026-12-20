@@ -25,13 +25,28 @@ func title_screen():
 	button("garage","Garage",14,240,234,36)
 	button("settings","Settings",11,281,234,36)
 	draw_line(Vector2(14,326),Vector2(225,326),PINK,2)
-	label("1.7   /   Showroom Showdown",16,345,11,ICE)
+	label("v%s   /   Beta ready"%beta.version,16,345,11,ICE)
+	button("train","Learn to play",246,314,194,37)
 	box(448,317,183,31,Color("0b0626de"))
 	label("$ %06d"%p.coins,540,338,13,YELLOW,true)
+
+func feedback_menu():
+	heading("Beta feedback")
+	label(beta.details(),320,89,12,ICE,true)
+	label(beta.timing if beta.timing else "Play for a second to sample performance",320,111,11,WHITE,true)
+	button("meter","Live FPS   /   "+("ON" if beta.overlay else "OFF"),178,123,284,35)
+	label("GitHub opens a public issue draft with the details above.",320,182,11,YELLOW,true)
+	label("Review before posting. Keep save codes private.",320,201,11,WHITE,true)
+	button("bug_draft","Report bug",36,217,276,40)
+	button("survey","Playtest survey",325,217,279,40)
+	label(beta.note if beta.note else "No GitHub? Keep both forms offline.",320,281,11,ICE,true)
+	button("local_form","Download forms" if OS.has_feature("web") else "Copy forms",36,298,276,39)
+	button("beta_back","Back",325,298,279,39)
 
 func menus():
 	match screen:
 		"menu": title_screen()
+		"feedback": feedback_menu()
 		"showroom": showroom()
 		"paddock": paddock()
 		"race": motorway()
@@ -80,6 +95,7 @@ func menus():
 			if mode==RANGE_MODE: button("lab","Baby Lab",210,254)
 			else: button("menu","Main menu",210,254)
 			if not reel.clip.is_empty(): button("watch","Replay",446,254,144,36)
+			if screen=="pause": button("feedback","Feedback",442,166,160,35)
 			if screen=="pause" and mode!=RANGE_MODE: button("mixer","Audio mixer",210,293)
 			if screen=="pause" and mode not in [TRAIN,RANGE_MODE]: button("report","Run stats",42,254,148,36)
 		"garage": garage()
@@ -106,6 +122,7 @@ func menus():
 			button("controls","Touch + FX",344,237,223,36)
 			button("backup","Saves",449,289,144,36)
 			button("padhelp","Gamepad",47,289,144,36)
+			button("feedback","Feedback",486,100,149,37)
 		"padhelp":
 			heading("Controller")
 			for i in 6:
@@ -145,6 +162,15 @@ func menus():
 
 func select(id):
 	if screen!="mixer": sound.fx(13)
+	if id=="feedback":
+		beta.begin(self)
+		return
+	if id=="beta_back":
+		change(beta.origin)
+		return
+	if id in ["meter","bug_draft","survey","local_form"]:
+		beta.action(id)
+		return
 	if race_select(id): return
 	cursor = 0
 	if id.begins_with("less") or id.begins_with("more"):
@@ -393,6 +419,7 @@ func _input(event):
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
 			elif screen=="highlight": change(reel.origin)
+			elif screen=="feedback": change(beta.origin)
 			elif screen=="report": change(card.origin)
 			elif screen=="pit": change("race")
 			elif screen=="podium": change(race.origin)
@@ -556,8 +583,10 @@ func vehicle(c):
 	if c.warn: label("!!",pos.x,pos.y-28*z,16,YELLOW,true)
 
 func effects_draw():
-	var budget = 8 if p.lite else 18
-	var labels_left = 5 if p.lite else 12
+	# Keep the main blast and parachutes visible when dozens of wrecks overlap.
+	var crowded = effects.size()>40
+	var budget = 8 if p.lite else 11 if crowded else 18
+	var labels_left = 5 if p.lite else 6 if crowded else 12
 	for e in effects:
 		var t = e.life
 		if t<0: continue
@@ -847,6 +876,16 @@ func _draw():
 	elif screen not in ["menu","win","clear","garage","map","comic","race","showroom"]:
 		draw_texture_rect(TITLE,Rect2(0,0,640,360),false)
 	if screen!="drive": menus()
+	if screen in ["drive","race"]:
+		if beta.overlay and beta.timing:
+			box(6,42,84,28,INK)
+			label("%d FPS"%beta.fps,48,53,10,ICE,true)
+			label("%.1f ms"%beta.worst_ms,48,66,10,YELLOW,true)
+	elif screen!="menu":
+		var x = 310 if screen in ["map","collection"] else 435 if screen=="comic" else 10
+		var y = 340 if screen in ["garage","highlight"] else 53 if screen=="showroom" else 6
+		box(x,y,69,18,INK)
+		label("v"+beta.version,x+34,y+13,11,ICE,true)
 	if not notices.is_empty() and screen in ["drive","clear","win","missions","podium"] and intro<=0 and knockout<=0:
 		var y = 65 if screen=="podium" else 272 if screen=="drive" else 83 if screen=="missions" else 110
 		ribbon("Unlocked  /  "+notices[0],320,y,11,YELLOW)
@@ -897,7 +936,7 @@ func draw_wrecks():
 			sheet = IMPORTS
 			k+=16*tour_city()
 		var side = wreck.sign
-		if not p.lite: debris(pos,t,side,scale_fx)
+		if not p.lite and (effects.size()<=40 or wreck==wrecks.front()): debris(pos,t,side,scale_fx)
 		var hop = minf(t/.64,1)
 		var travel = side*36*hop
 		var at = pos+Vector2(travel,10*hop-190*hop*(1-hop))
