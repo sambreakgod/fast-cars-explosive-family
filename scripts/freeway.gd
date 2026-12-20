@@ -4,6 +4,7 @@ const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance",
 const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range","World Tour","Rematch"]
 const REMATCH = 16
 const Circuit = preload("res://scripts/circuit.gd")
+var beta = preload("res://scripts/beta.gd").new()
 var race = Circuit.new()
 var rematch = 0
 var wild_event = -1
@@ -287,6 +288,7 @@ func _notification(what):
 		profile.save()
 
 func change(page):
+	beta.last_frame = 0
 	if page=="pit":
 		race.finger = -1
 		race.pad = 0
@@ -369,6 +371,7 @@ func start(index,selected=0):
 	begin_wave()
 
 func begin_wave():
+	beta.reset_sample()
 	card.begin()
 	wild_event = event_rng.randi_range(0,2) if mode in [0,1] and wave>=4 and wave%5!=0 else -1
 	change("drive")
@@ -504,7 +507,7 @@ func lesson_setup():
 	else:
 		power = 100
 	for c in cars: c.speed = 0
-	practice_message = ["Aim at the red arrow. Spare SAFE.","Pick 3 and hit both trucks","Activate Family First!"][lesson]
+	practice_message = ["Tap or click red. Protect cyan SAFE.","Pick slot 3. Aim between trucks.","Tap Family or press Space!"][lesson]
 
 func practice_impact(pos,id):
 	var hit = 0
@@ -1362,6 +1365,7 @@ func finish_wave():
 	change("clear")
 
 func _process(dt):
+	beta.sample(screen in ["drive","race"],Time.get_ticks_usec())
 	clock+=dt
 	boot = maxf(0,boot-dt)
 	if screen=="menu": idle+=dt
@@ -1371,12 +1375,12 @@ func _process(dt):
 		if notice_time<=0:
 			notices.pop_front()
 			notice_time = 2.3
-	if screen in ["race","pit"]:
-		sound.music(14 if race.derby else [13,8,11][race.track],dt,screen=="pit")
+	if screen in ["race","pit"] or (screen=="feedback" and beta.origin=="pit"):
+		sound.music(14 if race.derby else [13,8,11][race.track],dt,screen!="race")
 		if screen=="race": race.tick(self,minf(dt,.06))
 		queue_redraw()
 		return
-	var paused = (screen=="report" and card.origin=="pause") or screen=="pause" or (screen=="mixer" and mixer_from=="pause")
+	var paused = (screen=="feedback" and beta.origin=="pause") or (screen=="report" and card.origin=="pause") or screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
 	var track = 7 if frenzy>0 else 6 if (boss_car!=null if mode==SURVIVAL else wave%5==0) else 8 if street() else area+1
 	if mode in [SURVIVAL,RANGE_MODE,DAILY] and frenzy<=0 and boss_car==null: track = 12
@@ -1384,7 +1388,7 @@ func _process(dt):
 	if mode in [1,PURSUIT,DUO] and wave%5 in [3,4] and frenzy<=0: track = 13
 	if mode==TOUR and frenzy<=0 and wave%5!=0: track = 9+tour_city()
 	if screen=="comic": track = 9+mini(chapter-6,2) if chapter>=6 else mini(chapter+1,5)
-	sound.music(track if racing or screen=="comic" else 0,dt,screen=="pause" or (screen=="report" and card.origin=="pause"))
+	sound.music(track if racing or screen=="comic" else 0,dt,paused and screen!="mixer")
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)

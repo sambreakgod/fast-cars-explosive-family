@@ -12,7 +12,7 @@ grep -q 'FAMILY TEST: .* 0 failures' "$XDG_DATA_HOME/test.log"
 timeout 20 godot --headless --script tests/reload.gd
 export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/opening.gd 2>&1 | tee "$XDG_DATA_HOME/opening.log"
-grep -q 'PASS opening five waves' "$XDG_DATA_HOME/opening.log"
+grep -q 'PASS opening ten waves' "$XDG_DATA_HOME/opening.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/opening.log" || exit 1
 export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/beta3.gd 2>&1 | tee "$XDG_DATA_HOME/beta3.log"
@@ -74,3 +74,7 @@ export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
 timeout 90 godot --headless --script tests/showroom.gd 2>&1 | tee "$XDG_DATA_HOME/showroom.log"
 grep -q 'SHOWROOM: .* 0 failures' "$XDG_DATA_HOME/showroom.log"
 ! grep -q 'ERROR:' "$XDG_DATA_HOME/showroom.log" || exit 1
+export XDG_DATA_HOME="$(mktemp -d "$PWD/build/family-test.XXXXXX")"
+timeout 20 godot --headless --script tests/beta_ready.gd 2>&1 | tee "$XDG_DATA_HOME/beta.log"
+grep -q 'PASS beta feedback' "$XDG_DATA_HOME/beta.log"
+! grep -q 'ERROR:' "$XDG_DATA_HOME/beta.log" || exit 1

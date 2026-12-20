@@ -8,6 +8,8 @@ var current = -1
 var effects = []
 var pool = []
 var last_played = {}
+# Independent variation avoids changing the seeded traffic sequence.
+var variation = RandomNumberGenerator.new()
 var enabled = true
 var radio = AudioStreamPlayer.new()
 var alternate = AudioStreamPlayer.new()
@@ -19,6 +21,7 @@ var fx_level = 0.0
 var voice_level = 0.0
 
 func _ready():
+	variation.randomize()
 	volume_db = -80
 	add_child(alternate)
 	add_child(radio)
@@ -75,15 +78,24 @@ func music(index,dt,quiet=false):
 func fx(index, pitch=1.0):
 	if silent_driver or fx_level==0: return
 	var now = Time.get_ticks_msec()
-	var gap = 2300 if index in [10,27] else 320 if index in [11,12,14] else 115 if index==8 else 65
+	var gap = 2300 if index in [10,27] else 320 if index in [11,12,14] else 150 if index==8 else 190 if index==9 else 65
 	var group = 10 if index==27 else index
 	if now-last_played.get(group,-3000)<gap: return
+	# Leave channels free for warnings when a long chain is still ringing.
+	var repeats = 0
+	for voice in pool:
+		if voice.playing and voice.stream==effects[index]: repeats+=1
+	if repeats>=2: return
+	var trim = TRIM[index]-4*repeats
+	if index in [0,8,9]:
+		trim-=2
+		pitch*=variation.randf_range(.96,1.04)
 	for player in pool:
 		if player.playing: continue
 		last_played[group] = now
 		player.stream = effects[index]
 		player.pitch_scale = pitch
-		player.set_meta("trim",TRIM[index])
-		player.volume_db = TRIM[index]+linear_to_db(fx_level)
+		player.set_meta("trim",trim)
+		player.volume_db = trim+linear_to_db(fx_level)
 		player.play()
 		return

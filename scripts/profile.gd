@@ -110,11 +110,15 @@ func weekly_reset(day):
 
 func save():
 	if sandbox: return true
-	var file = FileAccess.open(PATH, FileAccess.WRITE)
+	# Stage the whole document before replacing the last working save.
+	var temp = PATH+".tmp"
+	var file = FileAccess.open(temp,FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))
 		file.flush()
-		return file.get_error()==OK
+		var written = file.get_error()==OK
+		file.close()
+		return written and DirAccess.rename_absolute(temp,PATH)==OK
 	return false
 
 func award(i):

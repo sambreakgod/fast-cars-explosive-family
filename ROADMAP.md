@@ -56,6 +56,10 @@ Run statistics, D through S+ grades, an interactive supply choice, optional touc
 
 Three sprint courses, campaign bonus stages, Derby, custom builds, contracts, crew progression and boss rematches are playable. Check the first automated release draft and compare sprint completion rates on touchscreens and gamepads.
 
+## 1.8 · Beta Ready
+
+Collect the first ten playtests using BETA.md. Prioritise lost progress, launch failures, blocked controls and severe frame drops. Compare first-boss reach, upgrade choices and sprint completion by control type before changing rewards or difficulty.
+
 ## Playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
