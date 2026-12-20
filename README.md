@@ -4,6 +4,31 @@ A Godot arcade game for solo play and local co-op from BreakGod Studios. NOS-200
 
 ![Title illustration](art/title.png)
 
+## Arcade Definitive Edition · 1.6
+
+- In the Story opening, Michelle offers one extra delivery in slot 3 or 5. Choose either or continue without it. Replays in the theatre never grant supplies.
+- Open **Run stats** after clearing a wave, losing, or while paused. Deliveries combine Tin's throws and co-op air support. Twins and secondary attacks count as one throw. A restart starts a fresh run. Stars, story records and achievements still use the previous scoring rules.
+- **Settings → Touch + FX** adds Shape cues (X for rivals, O for safe traffic) and Touch guard. Guard holds assisted or direct touch fire when a civilian is predicted near the initial impact. Keep aiming to resume. Bounces, delayed attacks, turret shells and moving targets can still hit civilians. Mouse fire stays manual. Reduced effects shortens trails and skips debris.
+- Upgrades now cost 60, 105, 155, 220 and 300 coins. The full set costs 5,880 coins. No prior purchases change. Three letters in Credits reveal a pair of session-only visual cheats. Try the AI's initials in both directions.
+
+| Wave grade | Requirement |
+| --- | --- |
+| S+ | No faults and at least three bullseyes |
+| S | No faults |
+| A / B | One / two faults |
+| C | Three or four faults |
+| D | Five or more faults, or a lost wave |
+
+A civilian penalty counts as two faults, an escape as one. A bullseye is a direct hit with a precision-capable delivery. The stats screen shows run totals and the current wave separately.
+
+### Packaging 1.6.0
+
+Run tools/web.sh and tools/native.sh, then tools/package.sh with NSIS 3 on PATH. The per-user Windows installer and portable archive are unsigned. The installer adds a Start menu shortcut and an uninstaller that preserves user saves. Upload the itch ZIP as an HTML game with index.html at the root, 16:9 landscape, fullscreen allowed. It excludes the Pages service worker. The Pages ZIP supports offline use.
+
+For a production Android APK, use tools/sign_android.sh on the signing machine with ANDROID_HOME, ANDROID_KEYSTORE, ANDROID_ALIAS, ANDROID_STORE_PASS, ANDROID_KEY_PASS and ANDROID_CERT_SHA256 supplied by the publisher. The expected digest identifies the trusted signing certificate. Never commit credentials or distribute the local test APK as a production build.
+
+Run tools/definitive_reel.sh with a display, FFmpeg and zip for a staged trailer with in-engine sound and screenshots. Use a draft GitHub release for review before making downloads public.
+
 ## Full Throttle · 1.5
 
 Open **Arcade → Baby Lab → Boost**. Pick a portrait, then Equip. The four Boost weapons share slot upgrades and Midnight access with the original lab. Switch back with Classic. Restore returns that slot to stock. The firing range uses the selected page with infinite ammo and a disposable profile.

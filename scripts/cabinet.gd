@@ -238,6 +238,11 @@ func results():
 	label("+%d coins"%coins_gained,386,250,12,ICE)
 	label("%s   /   City %d   /   %d bullseyes   /   %d near misses"%[MODES[mode],hp,precision_hits,near_misses],320,288,11,ICE,true)
 	if not reel.clip.is_empty(): button("watch","Replay",470,62,146,37)
+	button("report","Run stats",24,62,150,37)
+	var grade = card.grade(true)
+	box(34,125,68,57,INK)
+	label("GRADE",68,141,10,ICE,true)
+	label(grade,68,174,28 if p.lite else 28+roundi(6*exp(-page_age*6)),YELLOW,true)
 	if screen=="win" and mode==TOUR:
 		button("tour","World Tour",41,302,180,36)
 	elif mode==ARENA:
@@ -252,4 +257,4 @@ func results():
 	button("menu","Main menu",419,302,180,36)
 
 func price(i):
-	return (p.up[i]+1)*60
+	return [60,105,155,220,300,300][p.up[i]]

@@ -77,6 +77,7 @@ func tick(g,dt):
 			int(Input.is_key_pressed(KEY_K))-int(Input.is_key_pressed(KEY_I)))
 		mark = (mark+(keys+stick).limit_length()*dt*295).clamp(Vector2(8,80),Vector2(632,282))
 		if (keyboard or button or trigger) and delay<=0 and not g.ending:
+			g.card.assists+=1
 			g.shots.append({"from":helicopter,"end":mark,"life":0.0,"time":.23,"id":0,"stick":null,"jumps":0,"air":true})
 			delay = .8 if g.frenzy<=0 else .4
 			g.sound.fx(0,1.28)

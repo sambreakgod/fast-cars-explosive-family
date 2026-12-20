@@ -1,0 +1,26 @@
+#status {
+    background: repeating-linear-gradient(0deg,#090622 0px 3px,#100931 3px 4px);
+}
+#status::before {
+    content: '';
+    background: url("index.logo.png") center / contain no-repeat;
+    image-rendering: pixelated;
+    width: min(76vw,106vh);
+    height: 36vh;
+}
+#status::after {
+    content: 'BREAKGOD STUDIOS   //   LOADING';
+    font: bold clamp(10px, 3vh, 18px) monospace;
+    color: #55f9ff;
+    letter-spacing: .15em;
+    padding: 1.3em;
+}
+#status:has(#status-notice[style*="block"])::after { display:none }
+#status-progress {
+    width: min(64vw,90vh);
+    height: 12px;
+    bottom: 13%;
+    accent-color: #ff327b;
+}
+#status-progress::-webkit-progress-bar { background:#2d2250 }
+#status-progress::-webkit-progress-value { background:linear-gradient(90deg,#fe267e,#ffe645) }

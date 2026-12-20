@@ -6,7 +6,7 @@ const GATES = [0,5,10,20,40]
 const PATH = "user://family-v1.json"
 const TITLES = ["First Delivery","Daddy Issues","Responsible Parent","Family Reunion","Child Benefits","No Claims Bonus","Artificial Idiocy","World's Okayest Dad","Pileup pro","Full house","Boss breaker"]
 var sandbox = false
-var defaults = {"record":[0,0],"boost":0,"duels":0,"losses":0,"prestige":0,"version":1,"wave":1,"best":1,"coins":0,"earned":0,"kills":0,"outfit":0,"clean":true,
+var defaults = {"markers":false,"guard":false,"record":[0,0],"boost":0,"duels":0,"losses":0,"prestige":0,"version":1,"wave":1,"best":1,"coins":0,"earned":0,"kills":0,"outfit":0,"clean":true,
 	"cars":0,"tasks":0,"perfect":0,"lab_used":0,"boss_wins":0,"best_chain":0,"paint":0,"tour":1,"route":1,"tour_score":0,"rescues":0,"endings":0,"gear":0,"lab_up":[0,0,0,0,0,0],"midnight":0,
 	"survival_time":0,"survival_best":0,"crowns":0,"arena_best":0,"street_best":[0,0],"rush_best":0,"week":0,"weekly_best":0,"weekly_won":false,
 	"large":false,"sensitivity":1,"lights":true,"hair":0,"shades":0,"arm":0,"secret":false,"phantom":false,"phantom_best":0,
@@ -137,7 +137,7 @@ func inspect_code(text):
 	var trial = get_script().new()
 	trial.apply_data(raw)
 	# Validate older exports against their original schema before adding new fields.
-	var additions = ["record","boost","duels","losses","prestige","street_best","crowns","arena_best","gear","lab_up","midnight","survival_time","survival_best","lab_used","boss_wins","best_chain","paint","tour","route","tour_score","rescues","endings"]
+	var additions = ["markers","guard","record","boost","duels","losses","prestige","street_best","crowns","arena_best","gear","lab_up","midnight","survival_time","survival_best","lab_used","boss_wins","best_chain","paint","tour","route","tour_score","rescues","endings"]
 	for key in additions:
 		if not raw.has(key): trial.data.erase(key)
 	# Reject malformed fields instead of silently resetting part of a profile.

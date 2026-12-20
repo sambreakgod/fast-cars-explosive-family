@@ -25,7 +25,7 @@ func title_screen():
 	button("garage","Garage",14,240,234,36)
 	button("settings","Settings",11,281,234,36)
 	draw_line(Vector2(14,326),Vector2(225,326),PINK,2)
-	label("1.5   /   Full Throttle",16,345,11,ICE)
+	label("1.6   /   Definitive Edition",16,345,11,ICE)
 	box(448,317,183,31,Color("0b0626de"))
 	label("$ %06d"%p.coins,540,338,13,YELLOW,true)
 
@@ -39,6 +39,7 @@ func menus():
 		"arena": arena_menu()
 		"lab": lab_menu()
 		"career": career()
+		"report": run_report()
 		"survival": survival_menu()
 		"highlight": play_highlight()
 		"club": club()
@@ -67,15 +68,16 @@ func menus():
 				button("resume","Resume",210,168)
 				button("retry","Restart",210,207)
 			else:
-				sprite(REACTIONS,0,128,104,Vector2(96,168+sin(clock*4)*5),1.18)
-				sprite(CAST,2,128,104,Vector2(544,168-sin(clock*4)*5),1.18)
+				defeat()
 				label("The family lives to drive another day.",320,132,12,WHITE,true)
 				label(("Time "+stopwatch(age) if mode==SURVIVAL else "Wave %02d"%wave)+"   /   %d wrecks"%(p.kills-wave_kills),320,159,12,YELLOW,true)
 				button("retry","Play again",210,186)
+				button("report","Run stats",42,254,148,36)
 			if mode==RANGE_MODE: button("lab","Baby Lab",210,254)
 			else: button("menu","Main menu",210,254)
 			if not reel.clip.is_empty(): button("watch","Replay",446,254,144,36)
 			if screen=="pause" and mode!=RANGE_MODE: button("mixer","Audio mixer",210,293)
+			if screen=="pause" and mode not in [TRAIN,RANGE_MODE]: button("report","Run stats",42,254,148,36)
 		"garage": garage()
 		"scores":
 			heading("Local records")
@@ -132,8 +134,10 @@ func menus():
 		"credits":
 			heading("BreakGod Studios")
 			for i in 7:
-				label(["Fast Cars  /  Explosive Family","An original arcade parody","NOS-2000 binged racing movies and declared war.","Tin Petrol and Michelle Nitro have a delivery to make.","Super babies parachute to safety after every blast.","Original pixel sprites, beats and sound design","Silkscreen by Jason Kottke   /   OFL"][i],320,100+i*26,12,YELLOW if i==0 else WHITE,true)
+				label(["Fast Cars  /  Explosive Family","An original arcade parody","NOS-2000 binged racing movies and declared war.","Tin Petrol and Michelle Nitro have a delivery to make.","Super babies parachute to safety after every blast.","Original pixel sprites, beats and sound design","Silkscreen by Jason Kottke   /   OFL"][i],320,90+i*25,12,YELLOW if i==0 else WHITE,true)
 			button("menu","Back",210,298)
+			for i in 3: button("dial"+str(i),["N","O","S"][i],214+73*i,263,66,31)
+			label(cheat_message,320,347,10,ICE,true)
 
 func select(id):
 	if screen!="mixer": sound.fx(13)
@@ -209,6 +213,14 @@ func select(id):
 		else: sound.fx(12)
 	else:
 		match id:
+			"report":
+				card.origin = screen
+				change("report")
+			"return_card": change(card.origin)
+			"supply2","supply4":
+				opener = int(id.right(1))
+				advance()
+			"dial0","dial1","dial2": dial(int(id.right(1)))
 			"export_save","paste_save","check_save","undo_save","apply_save": transfer(id)
 			"hair","shades","arm":
 				p[id] = (p[id]+1)%3
@@ -256,10 +268,10 @@ func select(id):
 			"prev","forward":
 				exhibit = posmod(exhibit+(1 if id=="forward" else -1),15)
 				cursor = int(id=="forward")
-			"sensitivity","large","lights":
+			"sensitivity","large","lights","markers","guard":
 				if id=="sensitivity": p.sensitivity = (p.sensitivity+1)%3
 				else: p[id] = not p[id]
-				cursor = ["large","sensitivity","lights"].find(id)
+				cursor = ["large","sensitivity","lights","markers","guard"].find(id)
 				profile.save()
 			"map":
 				district = ((wave if replay and screen=="clear" else p.wave)-1)/10
@@ -377,6 +389,7 @@ func _input(event):
 			if screen=="drive": change("pause")
 			elif screen=="pause": change("drive")
 			elif screen=="highlight": change(reel.origin)
+			elif screen=="report": change(card.origin)
 			elif screen=="career": change("scores")
 			elif screen in ["controls","backup","padhelp"]: change("settings")
 			elif screen=="wardrobe": change("garage")
@@ -437,6 +450,7 @@ func vehicle(c):
 		box(pos.x-8,pos.y-23,16,3,Powers.COLORS[int(age*7)%6])
 	if c.get("ice_until",0)>age: draw_arc(pos,22*z,0,TAU,24,ICE,3)
 	var neon = PINK if bad else ICE
+	if disco and bad and not p.lite: neon = Color.from_hsv(fmod(age*.35+c.lane*.12,1),.78,1)
 	halo(pos+Vector2(0,14*z),z,Color(neon,.56))
 	if c.hit>0 and not p.lite:
 		pos = pos-Vector2(0,round(5*sin(c.hit*PI/.13)))
@@ -485,6 +499,8 @@ func vehicle(c):
 	elif mode==TOUR:
 		sprite(IMPORTS,(c.kind if bad else CIV)+16*tour_city(),48,40,pos,z,tint)
 	else: sprite(CARS,c.kind if bad else CIV,48,40,pos,z,tint)
+	if c.variant<0 and not c.boss and c.kind in [0,1,3,4,7,8,9]:
+		sprite(preload("res://art/intake.png"),0 if p.lite else int(age*4+c.lane)%4,48,40,pos,z,tint)
 	if c.get("reverse",0)>age: label("REV",pos.x,pos.y+26*z,10,YELLOW,true)
 	if c.get("captain",false): label("Captain",pos.x,pos.y-29*z,10,YELLOW,true)
 	if c.has("armor"):
@@ -519,6 +535,14 @@ func vehicle(c):
 	else:
 		box(pos.x-15,pos.y-21*z-8,30,11,INK)
 		label("SAFE",pos.x,pos.y-21*z,9,ICE,true)
+	if p.markers:
+		var marker = pos+Vector2(-23 if bad else 23,0)*z
+		draw_circle(marker,9,INK)
+		if bad:
+			for side in [-1,1]:
+				var diagonal = Vector2(4,4*side)
+				draw_line(marker-diagonal,marker+diagonal,YELLOW,3)
+		else: draw_arc(marker,5,0,TAU,14,WHITE,3)
 	if c.shield: draw_arc(pos,24*z,0,PI,16,ICE,3)
 	if c.stun>0: label("ZZZ",pos.x,pos.y,12,ICE,true)
 	if c.warn and mode in [RUSH,ARENA]: draw_arc(c.pos,15,0,TAU,16,ICE if c.action<.48 else YELLOW,2)
@@ -680,6 +704,8 @@ func draw_family():
 			break
 	var zoom = 1.18+(.038*sin(PI*throw_time/.31) if throw_time>0 and not p.lite else 0.0)
 	sprite(hero_sheet(),hero_index()+pose,80,86,at,zoom,tint)
+	if pose<2 and p.paint<3:
+		sprite(preload("res://art/harness.png"),0 if p.lite else int(age*7)%4,80,86,at,zoom,tint)
 	trim(pose,at,zoom,tint)
 	if throw_time<=0:
 		portrait(weapon(ammo),int(age*6)%4,at+Vector2(0,-43+sin(age*7)*2),1.0,tint)
@@ -742,7 +768,7 @@ func freeway():
 		var t = s.life/s.time
 		var location = arc_position(s,t)
 		if s.stick==null:
-			for n in range(1,6):
+			for n in range(1,3 if p.lite else 6):
 				var prior = arc_position(s,maxf(0,t-.055*n))
 				box(prior.x,prior.y,6-n,6-n,Color(Color.from_hsv(fmod(age+n*.15,1),.85,1) if p.daily_gold else ICE if s.id==4 or s.get("air",false) else YELLOW,.85-.13*n))
 			draw_arc(s.end,9+5*(1-t),0,TAU,16,Color(ICE if s.get("air",false) else YELLOW,.75),1)
@@ -785,7 +811,8 @@ func freeway():
 	var selected = weapon(ammo)
 	if civilian_risk(mark,selected):
 		draw_arc(mark,18,0,TAU,20,PINK,2)
-		label("Civilian!",clampf(mark.x,50,590),mark.y-22,11,PINK,true)
+		ribbon("Guard" if p.guard and touch else "Civilian!",clampf(mark.x,60,580),clampf(mark.y-25,86,254),11,YELLOW)
+		if p.markers: draw_line(mark-Vector2(12,-12),mark+Vector2(12,-12),WHITE,2)
 	if (ammo>0 or (touch and held>=0)) and selected!=7 and selected!=1:
 		draw_arc(mark,radius(selected),0,TAU,32,Color(ICE,.4),1)
 	if selected==1:
@@ -817,7 +844,7 @@ func _draw():
 		var y = 272 if screen=="drive" else 83 if screen=="missions" else 110
 		ribbon("Unlocked  /  "+notices[0],320,y,11,YELLOW)
 	if page_age<.16 and not p.lite and screen not in ["pause","drive","lost"]:
-		var edge = 640*page_age/.16
+		var edge = 780*page_age/.16
 		draw_colored_polygon([Vector2(edge-55,0),Vector2(edge+5,0),Vector2(edge-69,360),Vector2(edge-129,360)],Color(ICE,.24))
 	if p.crt:
 		for y in range(0,360,2): box(0,y,640,1,Color(0,0,0,.16))
@@ -931,3 +958,50 @@ func play_highlight():
 	box(0,289,640,71,INK)
 	box(0,289,640.0*(index+1)/reel.clip.size(),3,PINK)
 	button("leave_clip","Back",210,304,220,39)
+
+func dial(index):
+	dial_entry+=["N","O","S"][index]
+	cheat_message = dial_entry
+	if dial_entry.length()<3: return
+	match dial_entry:
+		"NOS":
+			disco = not disco
+			cheat_message = "Neon parade / "+("On" if disco else "Off")
+		"SON":
+			moon = not moon
+			cheat_message = "Moon gravity / "+("On" if moon else "Off")
+		_: cheat_message = "Try the name of our favourite AI..."
+	if dial_entry in ["NOS","SON"]: sound.fx(9)
+	dial_entry = ""
+
+func defeat():
+	var t = 1.0 if p.lite else clampf(page_age/1.25,0,1)
+	for side in [-1,1]:
+		var x = 320+side*(224+112*pow(1-t,3))
+		sprite(REACTIONS if side<0 else CAST,0 if side<0 else 2,128,104,Vector2(x,147),1.12)
+		var at = Vector2(x-side*65*(1-t),217-22*sin(t*PI))
+		if not p.lite and t<.82:
+			sprite(BLAST,mini(8,int(t*11)),64,64,at,1.18)
+		draw_set_transform(at,side*t*PI)
+		sprite(CARS,7,48,40,Vector2.ZERO,1.38,Color(1,1-t*.6,1-t*.6))
+		draw_set_transform(Vector2.ZERO)
+		if not p.lite and t>.7: sprite(FIRE,int(clock*9)%4,24,32,at-Vector2(0,21),1.0)
+	ribbon("D   /   Tow truck en route",320,231,11,PINK)
+
+func run_report():
+	heading("Run stats")
+	var grade = "In play" if card.origin=="pause" else card.grade(card.origin!="lost")
+	label("%s    /    Wave %02d    /    %s"%[MODES[mode],wave,grade],320,89,14,YELLOW,true)
+	var current = card.current()
+	var rows = [["Clears",card.clears],["Time",stopwatch(card.seconds)],["Wrecks",card.kills],
+		["Bosses",card.bosses],["Best combo",card.peak],["Deliveries",card.shots+card.assists],
+		["Bullseyes",card.precision],["Escapes",card.misses],["Civilian hits",card.civilians],["Score",score]]
+	for i in rows.size():
+		var x = 30+295*(i/5)
+		var y = 102+26*(i%5)
+		box(x,y,284,24,Color("241747") if i%5%2 else Color("171039"))
+		label(rows[i][0],x+11,y+17,12,WHITE)
+		label(str(rows[i][1]),x+210,y+17,12,ICE,true)
+	label("This wave    /    %d wrecks    /    %d bullseyes    /    %d escapes"%[current.kills,current.precision,current.misses],320,254,11,WHITE,true)
+	label("S+   /   Clear with 3 bullseyes, no escapes or civilian hits",320,278,10,YELLOW,true)
+	button("return_card","Back",209,302,222,39)

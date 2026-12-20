@@ -3,6 +3,13 @@ extends Node2D
 const AREAS = ["Los Angerless","London Drift","Tokyo Tyre Fire","Las Vengeance","The Information Superhighway"]
 const MODES = ["Story","Endless","Rush Hour","Family Planning","Divorce Mode","Daily","Boss Rush","Weekly","Practice","Phantom","Pursuit","Co-op","Carnage","Survival","Range","World Tour"]
 const TOUR = 15
+const Scorecard = preload("res://scripts/scorecard.gd")
+var card = Scorecard.new()
+var opener = 0
+var dial_entry = ""
+var cheat_message = "Three letters. One overpowered exhaust."
+var moon = false
+var disco = false
 const DESTINATIONS = ["Miami Vice Grip","Dubai or Die","Motor Hell"]
 const KINGS = ["Hydro Planer","The Gold Standard","Infernal Combustion"]
 const FORECAST = ["Flash flood","Sandstorm","Lava surge"]
@@ -289,6 +296,7 @@ func change(page):
 	queue_redraw()
 
 func comic(index,view_only=false):
+	opener = 0
 	cinema = view_only
 	chapter = index
 	panel = 0
@@ -326,6 +334,7 @@ func start(index,selected=0):
 		profile.data = p.duplicate(true)
 		p = profile.data
 	powers.reset()
+	card = Scorecard.new()
 	wave = (selected if selected else p.wave) if mode==0 else 1
 	if mode==TOUR: wave = selected if selected else p.tour
 	if mode==DAILY:
@@ -347,6 +356,7 @@ func start(index,selected=0):
 	begin_wave()
 
 func begin_wave():
+	card.begin()
 	change("drive")
 	patrol.begin()
 	fields.clear()
@@ -571,14 +581,15 @@ func arc_position(shot,t):
 func target():
 	var pos = aim
 	if touch and p.assist:
-		var best = 39.0 if p.large else 30.0
+		var best = 42.0 if p.large else 32.0
 		for c in cars:
 			if hostile(c) and aim.distance_to(c.pos)<best:
 				best = aim.distance_to(c.pos)
 				# Project the selected lane forward for the duration of the throw.
 				var dt = maxf(0,flight_time(c.pos)-maxf(0,c.stun))
 				var velocity = c.speed*(.68+.0042*(c.y-80))*(.74 if frenzy>0 else 1.0)
-				var y = minf(275,c.y+velocity*(dt+1.25*clampf(c.boost,0,dt)))
+				var travel = dt+1.25*clampf(c.boost,0,dt)
+				var y = minf(275,c.y+velocity*travel*(1+.0021*c.speed*travel))
 				var lane = move_toward(c.lane,c.goal,dt*(3 if c.boss or c.variant in [0,3] else 1.5))
 				if c.get("reverse",0)>age:
 					y = maxf(84,c.y-66*minf(dt,c.reverse-age))
@@ -596,22 +607,26 @@ func civilian_risk(dest,id,flight=-1.0):
 		if c.kind<CIV: continue
 		var future = c.pos+Vector2(dt*55,0)
 		if c.kind==CIV:
-			var y = c.y+dt*c.speed*(.68+.0042*(c.y-80))
+			var y = c.y+dt*c.speed*(.68+.0042*(c.y-80))*(1+.0021*c.speed*dt)
 			if y>=277: continue
 			future = Vector2(lane_x(c.lane,y),y)
 		if id==1:
 			var gap = Vector2(22+.1*(dest.y-80),0)
 			if minf(future.distance_to(dest-gap),future.distance_to(dest+gap))<=radius(id): return true
-		elif future.distance_to(dest)<=radius(id): return true
+		elif future.distance_to(dest)<=radius(id)+3: return true
 	return false
 
 func fire():
 	if (mode==TRAIN and lesson==2) or knockout>0 or intro>0 or ending or cooldown>0 or stock[ammo]==0:
 		return
-	throw_time = .31
 	var origin = release_point()
 	var dest = target()
 	var flight = flight_time(dest)
+	if touch and p.guard and mode!=TRAIN and civilian_risk(dest,weapon(ammo),flight):
+		# Optional safety lock. Do not consume stock or start a cooldown.
+		return
+	card.shots+=1
+	throw_time = .31
 	for side in ([-1,1] if weapon(ammo)==1 else [0]):
 		var end = dest+Vector2(side*(22+.1*(dest.y-80)),0)
 		shots.append({"from":origin,"end":end,"life":0.0,"time":flight,"id":weapon(ammo),"stick":null,"jumps":3 if weapon(ammo)==6 else 0})
@@ -641,6 +656,20 @@ func hostile(c):
 func lane_x(lane,y):
 	return 320+(lane-2.5)*(41+.299*(y-78))
 
+func safe_entry(first,y):
+	for offset in 6:
+		var lane = (first+offset)%6
+		var pos = Vector2(lane_x(lane,y),y)
+		if offset and cars.any(func(c): return absf(c.lane-lane)<.6 and absf(c.y-y)<35): continue
+		var danger = false
+		for shot in shots:
+			if shot.id in [7,16,17]: continue
+			if shot.end.distance_to(pos)<radius(shot.id)+20:
+				danger = true
+				break
+		if not danger: return lane
+	return first
+
 func spawn(kind,lane=-1,y=84.0,variant=-1):
 	if lane<0:
 		lane = randi_range(0,5)
@@ -648,6 +677,9 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 			if not cars.any(func(other): return abs(other.lane-lane)<.6 and abs(other.y-y)<35):
 				break
 			lane = (lane+1)%6
+		# Prefer open lanes outside the footprint of shots already in flight.
+		if kind==CIV and not shots.is_empty():
+			lane = safe_entry(lane,y)
 	var life = [1,1,3,1,1,1,2,1,2,3,10,12,19,15,22,1,1][kind]
 	var boss = kind>=10 and kind<CIV
 	if boss and wave%10==0:
@@ -687,7 +719,7 @@ func spawn(kind,lane=-1,y=84.0,variant=-1):
 	if mode not in [DAILY,WEEKLY]: c.speed*=[.87,1.0,1.09][p.difficulty]
 	cars.append(c)
 	if kind<WALK:
-		sound.fx(10,randf_range(.85,1.3))
+		sound.fx(27 if boss or kind in [2,7,9] else 10,randf_range(.89,1.11))
 	return c
 
 func traffic(dt):
@@ -804,6 +836,7 @@ func traffic(dt):
 			cars.erase(c)
 			if hostile(c):
 				escaped = true
+				card.misses+=1
 				if c.has("driver"): record_duel(c,false)
 				boss_lost = boss_lost or c.boss
 				if c.boss: boss_car = null
@@ -1050,6 +1083,7 @@ func impact(pos,id,rescue=true):
 				pop(signpost.pos,"+50")
 	if unsafe or not direct: return
 	precision_hits+=1
+	card.precision+=1
 	p.perfect+=1
 	points(50)
 	if close_call and p.kills>prior:
@@ -1093,6 +1127,7 @@ func explode(pos,id,rescue=true,bridge=false):
 					pop(c.pos,"Armour lost")
 					continue
 				hurt = true
+				card.civilians+=1
 				if mode==0 and not replay: p.clean = false
 				cars.erase(c)
 				penalty(25 if c.kind==WALK else 10,c.pos)
@@ -1142,6 +1177,8 @@ func explode(pos,id,rescue=true,bridge=false):
 			kills+=1
 			if chain>0: secondary+=1
 			combo+=1
+			card.peak = maxi(card.peak,combo)
+			card.kills+=1
 			streak+=1
 			if streak>=streak_goal and not streak_won:
 				streak_won = true
@@ -1160,6 +1197,7 @@ func explode(pos,id,rescue=true,bridge=false):
 			if c.boss:
 				boss_car = null
 				p.boss_wins+=1
+				card.bosses+=1
 				if p.boss_wins==10: profile.award(10)
 				fallen = c.kind-10
 				knockout = .95 if not p.lite else .32
@@ -1220,6 +1258,7 @@ func finish_wave():
 	if boss_lost:
 		change("lost")
 		return
+	card.clears+=1
 	rating = 1+int(not hurt)+int(not escaped)
 	if not hurt: profile.award(2)
 	points(int(not hurt)*500+int(not escaped)*500)
@@ -1303,13 +1342,15 @@ func _process(dt):
 		if notice_time<=0:
 			notices.pop_front()
 			notice_time = 2.3
-	var paused = screen=="pause" or (screen=="mixer" and mixer_from=="pause")
+	var paused = (screen=="report" and card.origin=="pause") or screen=="pause" or (screen=="mixer" and mixer_from=="pause")
 	var racing = screen=="drive" or paused
 	var track = 7 if frenzy>0 else 6 if (boss_car!=null if mode==SURVIVAL else wave%5==0) else 8 if street() else area+1
 	if mode in [SURVIVAL,RANGE_MODE,DAILY] and frenzy<=0 and boss_car==null: track = 12
+	if mode in [0,1,TOUR] and wave%5==0 and wave%10==0 and frenzy<=0: track = 14
+	if mode in [1,PURSUIT,DUO] and wave%5 in [3,4] and frenzy<=0: track = 13
 	if mode==TOUR and frenzy<=0 and wave%5!=0: track = 9+tour_city()
 	if screen=="comic": track = 9+mini(chapter-6,2) if chapter>=6 else mini(chapter+1,5)
-	sound.music(track if racing or screen=="comic" else 0,dt,screen=="pause")
+	sound.music(track if racing or screen=="comic" else 0,dt,screen=="pause" or (screen=="report" and card.origin=="pause"))
 	queue_redraw()
 	if screen!="drive": return
 	dt = minf(dt,.08)
@@ -1330,6 +1371,7 @@ func _process(dt):
 		sound.fx(10,.72)
 		return
 	age+=dt
+	card.seconds+=dt
 	hit_timer-=dt
 	if rush_reply>0:
 		rush_reply-=dt

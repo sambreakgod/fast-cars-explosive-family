@@ -106,7 +106,8 @@ func controls():
 	button("large","Large targets   "+("On" if p.large else "Off"),110,85,420,42)
 	button("sensitivity","Drag speed   "+["Slow","Normal","Fast"][p.sensitivity],110,138,420,42)
 	button("lights","Dynamic lighting   "+("On" if p.lights else "Off"),110,191,420,42)
-	label("Reduced effects also disables lighting",320,267,12,ICE,true)
+	button("markers","Shape cues  "+("On" if p.markers else "Off"),68,244,245,40)
+	button("guard","Touch guard  "+("On" if p.guard else "Off"),322,244,250,40)
 	button("settings","Back",210,302,220,40)
 
 func sky_traffic():

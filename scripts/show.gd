@@ -60,7 +60,12 @@ func advance(skip=false):
 	elif chapter>=9: change("win")
 	elif chapter>=6: change("drive")
 	elif chapter==5: change("win")
-	elif chapter==0: start(0)
+	elif chapter==0:
+		start(0)
+		if opener:
+			stock[opener] = mini(stock[opener]+1,capacity(opener))
+			announce("Backup / "+ammo_name(opener))
+			opener = 0
 	else:
 		wave+=1
 		begin_wave()
@@ -73,6 +78,10 @@ func draw_comic():
 	var sequel = chapter>=6
 	var city = mini(chapter-6,2) if sequel else mini(chapter,4)
 	var row = PANELS[chapter][panel]
+	if chapter==0 and panel==2 and not cinema:
+		row = [1,"Choose one extra delivery!","Slot 3 or slot 5?"]
+	if chapter==0 and panel==3 and opener:
+		row = [3,"Slot %d packed!"%(opener+1),"Just sign here. In tyre smoke."]
 	var actor = row[0]
 	var side = -1 if actor in [0,3] else 1
 	var slide = 1-clampf(page_age*3.6,0,1)
@@ -128,6 +137,13 @@ func draw_comic():
 	for i in range(1,row.size()): label(row[i],32,245+22*i,15)
 	button("advance","Continue",297,306,205,36)
 	button("skip","Skip",509,306,110,36)
+	if chapter==0 and not cinema and panel==2:
+		button("supply2","Slot 3",14,306,124,36)
+		button("supply4","Slot 5",145,306,139,36)
+	else:
+		draw_panels(color)
+
+func draw_panels(color):
 	for i in PANELS[chapter].size(): box(32+i*47,321,41,5,color if i<=panel else GREY)
 
 func weather():
@@ -185,11 +201,19 @@ func roadside():
 		sprite(SIGNS,frame,40,24,Vector2.ZERO,z)
 		draw_set_transform(Vector2.ZERO)
 		if signpost.broken and not p.lite:
+			var elapsed = age-signpost.fall
+			for shard in 6:
+				if elapsed>.66: break
+				var point = at+Vector2((shard-2.5)*57*elapsed,285*elapsed*elapsed-(100+12*shard)*elapsed)
+				draw_set_transform(point,elapsed*(8+shard))
+				sprite(GLASS,shard%4,16,16,Vector2.ZERO,.74,Color(1,1,1,1-elapsed/.66))
+				draw_set_transform(Vector2.ZERO)
 			var t = fmod(age*2+i*.21,1)
 			box(at.x+sin(i+age*3)*4,at.y-t*19,4,5,Color(GREY,.52*(1-t)))
 
 func debris(pos,t,side,z):
 	# Separate arcs for the chrome wheel and the smaller glass fragments.
+	if moon: t*=.54
 	var u = minf(1,t/.67)
 	var bounce = abs(sin((t-.67)*9))*maxf(0,1.15-t)*34 if t>.67 else 0
 	var center = pos+Vector2(side*89*t,12*u-236*u*(1-u)-bounce)

@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 
 # Levels are relative to the peak-normalized assets. Keep engines and UI in
 # the background, even when the effects control is turned all the way up.
-const TRIM = [-13,-13,-13,-13,-13,-14,-13,-13,-10,-15,-17,-17,-13,-16,-15,-16,-18,-14,-14,-15,-16,-15,-15,-15,-15,-15,-15]
+const TRIM = [-13,-13,-13,-13,-13,-14,-13,-13,-10,-15,-17,-17,-13,-16,-15,-16,-18,-14,-14,-15,-16,-15,-15,-15,-15,-15,-15,-17]
 var silent_driver = DisplayServer.get_name()=="headless"
 var current = -1
 var effects = []
@@ -75,11 +75,12 @@ func music(index,dt,quiet=false):
 func fx(index, pitch=1.0):
 	if silent_driver or fx_level==0: return
 	var now = Time.get_ticks_msec()
-	var gap = 2300 if index==10 else 320 if index in [11,12,14] else 115 if index==8 else 65
-	if now-last_played.get(index,-3000)<gap: return
+	var gap = 2300 if index in [10,27] else 320 if index in [11,12,14] else 115 if index==8 else 65
+	var group = 10 if index==27 else index
+	if now-last_played.get(group,-3000)<gap: return
 	for player in pool:
 		if player.playing: continue
-		last_played[index] = now
+		last_played[group] = now
 		player.stream = effects[index]
 		player.pitch_scale = pitch
 		player.set_meta("trim",TRIM[index])

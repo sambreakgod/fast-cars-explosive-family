@@ -12,7 +12,7 @@ func run():
 	game.set_process(false)
 	var sound = game.sound
 	assert(sound.voice_level==0 and sound.music_level>0)
-	for i in 13:
+	for i in 15:
 		var track = load("res://audio/track%d.ogg"%i)
 		assert(track.loop and track.get_length()>25)
 	sound.silent_driver = false

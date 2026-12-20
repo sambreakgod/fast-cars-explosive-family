@@ -22,8 +22,13 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('./index.service.worker.js').catch(console.warn);
 }
 </script>"""
+(out / "index.logo.png").write_bytes((Path(__file__).parent.parent/"art"/"logo.png").read_bytes())
+if 'id="arcade-loader"' not in source:
+    css = Path(__file__).with_name("loading.css").read_text()
+    source = source.replace("</head>", '<style id="arcade-loader">'+css+"</style></head>")
 if tag not in source:
-    html.write_text(source.replace('</head>',tag+'\n</head>'))
+    source = source.replace('</head>',tag+'\n</head>')
+html.write_text(source)
 worker = out / "index.service.worker.js"
 files = sorted(p.name for p in out.glob("index.*") if p != worker and p.is_file())
 assert {"index.html", "index.pck", "index.wasm", "index.js"} <= set(files)

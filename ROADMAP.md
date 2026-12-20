@@ -48,6 +48,10 @@ The original 50 waves and the 30-wave World Tour have independent checkpoints. N
 
 The Boost bank adds four weapons. Two returning rivals, two unlockable crews, Story prestige and daily modifiers use local profiles. Verify the audio mix and high-traffic frame times on physical devices before release.
 
+## 1.6 · Arcade Definitive Edition
+
+Run statistics, D through S+ grades, an interactive supply choice, optional touch guard, shape cues, new engine and music variations, a per-user installer and an embedded web package are ready for hardware review. Verify final production signing with the publisher's certificate.
+
 ## Playtest
 
 1. Run the hardware and balance checks in TESTING.md. Tune late-wave traffic and civilian spacing against actual completion rates.
